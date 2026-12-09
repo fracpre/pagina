@@ -652,7 +652,7 @@ body.discord-loading-active .handle-inner {
 
 
 .badge-container.upcoming:hover::after {
-  content: "proximamente";
+  content: none;
   position: absolute;
   left: 50%;
   bottom: calc(100% + 6px);

@@ -1,5 +1,5 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0, user-scalable=yes">
@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="format-detection" content="telephone=no">
-    <title>guillevgo on ig ;)</title>
+    <title>fracon.top</title>
     <link rel="icon" type="image/png" href="assets/foto.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -158,178 +158,6 @@
         }
 
         
-        .toast-notice {
-            position: fixed;
-            top: 18px;
-            left: 50%;
-            transform: translateX(-50%) translateY(-140%);
-            opacity: 0;
-            z-index: 10050;
-            pointer-events: none;
-            width: min(360px, calc(100% - 24px));
-            padding: 12px 16px;
-            border-radius: 18px;
-            background: rgba(0, 0, 0, 0.75);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            backdrop-filter: blur(30px) saturate(120%);
-            -webkit-backdrop-filter: blur(10px) saturate(120%);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
-            color: rgba(255,255,255,0.92);
-            font-family: 'Courier New', monospace;
-            font-size: 13px;
-            line-height: 1.2;
-            letter-spacing: 0.2px;
-            text-align: center;
-            
-            transition: transform 900ms cubic-bezier(.22,.9,.2,1), opacity 900ms ease;
-            will-change: transform, opacity;
-        }
-
-        
-        .toast-notice.toast-interactive {
-            pointer-events: auto;
-        }
-
-        .toast-notice .toast-link {
-            cursor: pointer;
-            text-decoration: underline;
-            text-underline-offset: 3px;
-            text-decoration-thickness: 1px;
-        }
-
-        .toast-notice .toast-button {
-            margin-top: 10px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 10px 14px;
-            border-radius: 14px;
-            background: rgba(var(--name-r), var(--name-g), var(--name-b), 0.22);
-            border: 1px solid rgba(var(--name-r), var(--name-g), var(--name-b), 0.55);
-            color: rgba(255,255,255,0.92);
-            font-family: 'Zalando Sans Expanded', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
-            font-size: 12px;
-            line-height: 1;
-            cursor: pointer;
-            user-select: none;
-        }
-
-        .toast-notice .toast-button:hover {
-            background: rgba(var(--name-r), var(--name-g), var(--name-b), 0.32);
-            border-color: rgba(var(--name-r), var(--name-g), var(--name-b), 0.78);
-        }
-
-        .toast-notice .toast-button:active {
-            transform: translateY(1px);
-        }
-
-        @keyframes toast-red-pulse {
-            0%, 100% {
-                border-color: rgba(255, 255, 255, 0.14);
-                box-shadow:
-                    0 10px 30px rgba(0,0,0,0.35),
-                        0 0 0 rgba(var(--name-r), var(--name-g), var(--name-b), 0);
-            }
-            
-            34% {
-                border-color: rgba(var(--name-r), var(--name-g), var(--name-b), 0.82);
-                box-shadow:
-                    0 10px 30px rgba(0,0,0,0.35),
-                    0 0 28px rgba(var(--name-r), var(--name-g), var(--name-b), 0.55),
-                    0 0 56px rgba(var(--name-r), var(--name-g), var(--name-b), 0.26);
-            }
-            
-            56% {
-                border-color: rgba(var(--name-r), var(--name-g), var(--name-b), 0.62);
-                box-shadow:
-                    0 10px 30px rgba(0,0,0,0.35),
-                    0 0 22px rgba(var(--name-r), var(--name-g), var(--name-b), 0.40),
-                    0 0 44px rgba(var(--name-r), var(--name-g), var(--name-b), 0.18);
-            }
-        }
-
-        .toast-notice.show {
-            transform: translateX(-50%) translateY(0);
-            opacity: 1;
-            
-            animation: toast-red-pulse 900ms ease-in-out 900ms 3;
-        }
-
-        
-        #hw-accel-toast.show {
-            animation: toast-red-pulse 900ms ease-in-out 900ms infinite;
-        }
-
-        
-        #hw-accel-toast {
-            
-            position: fixed;
-            overflow: visible;
-        }
-
-        #hw-accel-toast .hw-accel-sticker {
-            position: absolute;
-            right: -14px;
-            bottom: -16px;
-            width: 54px;
-            height: 54px;
-            object-fit: contain;
-            pointer-events: none;
-            z-index: 2;
-            filter: drop-shadow(0 10px 18px rgba(0,0,0,0.35)) drop-shadow(0 0 20px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.55));
-        }
-
-        
-        #hw-accel-toast .hw-accel-question {
-            position: absolute;
-            left: -14px;
-            top: -16px;
-            width: 44px;
-            height: 44px;
-            object-fit: contain;
-            pointer-events: none;
-            z-index: 2;
-            transform: rotate(-22deg);
-            transform-origin: center;
-            filter: drop-shadow(0 10px 18px rgba(0,0,0,0.35)) drop-shadow(0 0 20px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.55));
-        }
-
-        @media (max-width: 480px) {
-            #hw-accel-toast .hw-accel-sticker {
-                right: -10px;
-                bottom: -12px;
-                width: 46px;
-                height: 46px;
-            }
-
-            #hw-accel-toast .hw-accel-question {
-                left: -10px;
-                top: -12px;
-                width: 38px;
-                height: 38px;
-                transform: rotate(-22deg);
-            }
-        }
-
-        .toast-notice .toast-title {
-            font-family: 'Archivo Black', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
-            font-weight: 400;
-            color: #fff;
-            display: block;
-        }
-
-        .toast-notice .toast-sub {
-            display: block;
-            margin-top: 2px;
-            color: rgba(255,255,255,0.75);
-            font-family: 'Zalando Sans Expanded', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
-            font-weight: 400;
-        }
-
-        @media (max-width: 480px) {
-            .toast-notice { top: 12px; width: calc(100% - 24px); }
-        }
 
         .hidden {
             display: none !important;
@@ -578,16 +406,6 @@
             overflow: visible;
             
             
-        }
-
-        #profile-block.menu-split-source {
-            opacity: 0 !important;
-            transition: none !important;
-            pointer-events: none !important;
-        }
-
-        #profile-block.menu-split-revealing {
-            transition: none !important;
         }
 
         #profile-block.show {
@@ -1300,21 +1118,6 @@
             border-color: rgba(255, 138, 138, 0.35);
             box-shadow: 0 10px 26px rgba(0,0,0,0.32);
             animation: none;
-        }
-
-        .visitor-counter:hover {
-            background: rgba(255, 255, 255, 0.2);
-            box-shadow: 0 5px 20px rgba(255, 255, 255, 0.3);
-            border-color: rgba(255, 255, 255, 0.5);
-            filter: brightness(1.2);
-        }
-
-        
-        .visitor-counter.is-error:hover {
-            background: rgba(255, 138, 138, 0.16);
-            border-color: rgba(255, 138, 138, 0.70);
-            filter: brightness(1.08);
-            animation: visitor-error-pulse 1.15s ease-in-out infinite;
         }
 
         .visitor-icon {
@@ -2692,6 +2495,7 @@
         
 
     </style>
+    <link rel="stylesheet" href="redesign.css">
 </head>
 <body class="home-theme" onload="initMedia()">
     <script>
@@ -2710,10 +2514,7 @@
             } catch (error) {}
         })();
     </script>
-    <div id="volume-lowered-toast" class="toast-notice" role="status" aria-live="polite" aria-atomic="true">
-        <span class="toast-title">Ey!</span>
-        <span class="toast-sub">Volumen bajado ;)</span>
-    </div>
+    <div id="media-notice" role="status" aria-live="polite" aria-atomic="true"></div>
     <style id="no-scroll-style">
         html, body { overflow: hidden !important; height: 100% !important; }
     </style>
@@ -2724,22 +2525,15 @@
                 window.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
                 window.addEventListener('keydown', function(e){
                     const keys = ['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '];
-                    if (keys.includes(e.key)) e.preventDefault();
+                    if (keys.includes(e.key) && !e.target.closest?.('button, input, a, summary')) e.preventDefault();
                 });
             } catch (e) {}
         })();
     </script>
     
     <div id="intro-overlay">
-        <div id="hw-accel-toast" class="toast-notice toast-interactive" role="status" aria-live="polite" aria-atomic="true" style="top: 22px;">
-            <span class="toast-title">Avisos</span>
-            <span id="hw-accel-toast-text" class="toast-sub toast-link">La aceleraciÃ³n de hardware estÃ¡ desactivada, la pÃ¡gina puede no verse como deberÃ­a...</span>
-            <button id="hw-accel-toast-btn" class="toast-button" type="button">activar aceleracion de hardware</button>
-            <img class="hw-accel-question" src="assets/question.png" alt="" aria-hidden="true" draggable="false">
-            <img class="hw-accel-sticker" src="assets/hellokitty.gif" alt="" aria-hidden="true" draggable="false">
-        </div>
         <div id="intro-text">
-            <div class="intro-sub">created by <span class="rainbow-text">frac</span></div>
+            <div class="intro-sub"><span class="intro-credit">created by</span> <span class="rainbow-text">frac</span></div>
         </div>
     </div>
     <style>
@@ -2748,21 +2542,20 @@
             font-family: inherit;
             font-size: inherit;
             background: repeating-linear-gradient(90deg,
-                #ff4d4d 0%,
-                #ffa64d 16.6%,
-                #ffee4d 33.3%,
-                #4dff88 50%,
-                #4dd2ff 66.6%,
-                #b84dff 83.3%,
-                #ff4dff 100%
+                #cf8389 0%,
+                #cda182 8.33%,
+                #cec08b 16.67%,
+                #8fb49b 25%,
+                #87aec2 33.33%,
+                #aa91c1 41.67%,
+                #cf8389 50%
             );
-            background-size: 1200% 100%; 
+            background-size: 200% 100%;
             animation: rainbow-pan 1.2s linear infinite; 
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
             -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 6px rgba(255,255,255,0.55)) drop-shadow(0 0 12px rgba(255,255,255,0.35));
         }
         @keyframes rainbow-pan {
             from { background-position: 0% 50%; }
@@ -2981,254 +2774,8 @@
             if (!overlay || !introText || !introSub) return;
             try { document.body.classList.add('intro-active'); } catch(e) {}
 
-            const revealDelay = isHardwareAccelerationLikelyDisabled() ? 4000 : 2000;
-
-            setTimeout(() => {
-                fadeLobbyAudioUp();
-                revealContent();
-            }, revealDelay);
+            setTimeout(revealContent, 2000);
         });
-
-        function fadeLobbyAudioUp() {
-            try {
-                try { window.__countLoopsAfterLobby = true; } catch(e) {}
-                try { bindLowerVolumeAfterFirstBgLoop(); } catch(e) {}
-                const bg = document.getElementById('background');
-                const music = document.getElementById('background-music');
-                const target = (bg && bg.tagName === 'VIDEO') ? bg : music;
-                if (!target) return;
-
-                const boost = getMediaVolumeBoost(target);
-
-                let startVol = (typeof target.volume === 'number') ? target.volume : 0;
-                const endVol = applyVolumeBoost(0.22, boost);
-                if (startVol >= endVol - 0.01) return;
-
-                try { target.muted = false; } catch (e) {}
-                try { target.play().catch(() => {}); } catch (e) {}
-
-                if (window.__lobbyVolumeFadeInterval) {
-                    try { clearInterval(window.__lobbyVolumeFadeInterval); } catch (e) {}
-                }
-
-                const duration = 1800; // ms
-                const steps = 30;
-                const stepTime = duration / steps;
-                let step = 0;
-
-                window.__lobbyVolumeFadeInterval = setInterval(() => {
-                    step++;
-                    const progress = step / steps;
-                    const newVol = startVol + (endVol - startVol) * progress;
-                    try { target.volume = Math.max(0, Math.min(1, newVol)); } catch (e) {}
-                    if (step >= steps) {
-                        try { target.volume = endVol; } catch (e) {}
-                        try { clearInterval(window.__lobbyVolumeFadeInterval); } catch (e) {}
-                        window.__lobbyVolumeFadeInterval = null;
-                    }
-                }, stepTime);
-            } catch (e) {}
-        }
-
-        function fadeToVolume(mediaEl, endVol, durationMs) {
-            try {
-                if (!mediaEl) return;
-                if (typeof mediaEl.volume !== 'number') return;
-                const startVol = mediaEl.volume;
-                const end = Math.max(0, Math.min(1, Number(endVol)));
-                const duration = Math.max(0, Number(durationMs) || 0);
-                if (!isFinite(startVol) || !isFinite(end) || !isFinite(duration)) return;
-                if (Math.abs(startVol - end) < 0.005) return;
-
-                if (mediaEl.__fadeToVolumeInterval) {
-                    try { clearInterval(mediaEl.__fadeToVolumeInterval); } catch(e) {}
-                    mediaEl.__fadeToVolumeInterval = null;
-                }
-
-                if (duration === 0) { mediaEl.volume = end; return; }
-
-                const steps = 30;
-                const stepTime = duration / steps;
-                let step = 0;
-                mediaEl.__fadeToVolumeInterval = setInterval(() => {
-                    step++;
-                    const p = step / steps;
-                    const v = startVol + (end - startVol) * p;
-                    try { mediaEl.volume = Math.max(0, Math.min(1, v)); } catch(e) {}
-                    if (step >= steps) {
-                        try { mediaEl.volume = end; } catch(e) {}
-                        try { clearInterval(mediaEl.__fadeToVolumeInterval); } catch(e) {}
-                        mediaEl.__fadeToVolumeInterval = null;
-                    }
-                }, stepTime);
-            } catch (e) {}
-        }
-
-        function showVolumeLoweredToast() {
-            try {
-                const el = document.getElementById('volume-lowered-toast');
-                if (!el) return;
-
-                const ENTER_MS = 900;
-                const EXIT_MS = 1100;
-                const PULSE_MS = 900;
-                const PULSE_COUNT = 3;
-
-                if (el.__hideTimer) {
-                    try { clearTimeout(el.__hideTimer); } catch(e) {}
-                    el.__hideTimer = null;
-                }
-
-                el.classList.remove('show');
-                try { el.style.transitionDuration = `${ENTER_MS}ms, ${ENTER_MS}ms`; } catch(e) {}
-                el.offsetHeight;
-                el.classList.add('show');
-
-                el.__hideTimer = setTimeout(() => {
-                    try {
-                        try { el.style.transitionDuration = `${EXIT_MS}ms, ${EXIT_MS}ms`; } catch(e) {}
-                        el.classList.remove('show');
-                    } catch(e) {}
-                }, ENTER_MS + (PULSE_MS * PULSE_COUNT));
-            } catch (e) {}
-        }
-
-        function resetBackgroundVolumeLoopRule() {
-            try {
-                window.__didLowerAfterFirstBgLoop = false;
-
-                const bg = document.getElementById('background');
-                if (!bg || bg.tagName !== 'VIDEO') return;
-
-                bg.__loopCount = 0;
-                bg.__prevTime = 0;
-                bg.__lowerPrevTime = 0;
-
-                if (bg.__fadeToVolumeInterval) {
-                    try { clearInterval(bg.__fadeToVolumeInterval); } catch (e) {}
-                    bg.__fadeToVolumeInterval = null;
-                }
-
-                const boost = getMediaVolumeBoost(bg);
-                const targetVol = applyVolumeBoost(0.22, boost);
-                try { bg.muted = false; } catch (e) {}
-                try { bg.volume = targetVol; } catch (e) {}
-            } catch (e) {}
-        }
-
-        try { window.resetBackgroundVolumeLoopRule = resetBackgroundVolumeLoopRule; } catch (e) {}
-
-        function isHardwareAccelerationLikelyDisabled() {
-            try {
-                const canvas = document.createElement('canvas');
-                const gl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-                if (!gl) return true;
-
-                let renderer = '';
-                let vendor = '';
-                try {
-                    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-                    if (dbg) {
-                        vendor = String(gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || '');
-                        renderer = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
-                    }
-                } catch (e) {}
-
-                const s = (vendor + ' ' + renderer).toLowerCase();
-                if (!s.trim()) return false; // no info, pero hay WebGL
-
-                if (s.includes('swiftshader')) return true;
-                if (s.includes('llvmpipe')) return true;
-                if (s.includes('software')) return true;
-                if (s.includes('microsoft basic render')) return true;
-
-                return false;
-            } catch (e) {
-                return true;
-            }
-        }
-
-        function openHardwareAccelerationSettingsFromToast() {
-            const urls = ['brave://settings/system', 'chrome://settings/system'];
-
-            for (const u of urls) {
-                try {
-                    const w = window.open(u, '_blank');
-                    if (w) break;
-                } catch (e) {}
-            }
-
-            try {
-                const btn = document.getElementById('hw-accel-toast-btn');
-                const originalText = btn ? btn.textContent : '';
-                const setTempText = (t) => {
-                    if (!btn) return;
-                    btn.textContent = t;
-                    setTimeout(() => { try { btn.textContent = originalText; } catch(e) {} }, 1800);
-                };
-
-                const urlToCopy = urls[0];
-
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(urlToCopy)
-                        .then(() => setTempText('Enlace copiado (pÃ©galo en la barra)'))
-                        .catch(() => setTempText('Copia y pega en la barra: ' + urlToCopy));
-                } else {
-                    const ta = document.createElement('textarea');
-                    ta.value = urlToCopy;
-                    ta.setAttribute('readonly', '');
-                    ta.style.position = 'absolute';
-                    ta.style.left = '-9999px';
-                    document.body.appendChild(ta);
-                    ta.select();
-                    try { document.execCommand('copy'); setTempText('Enlace copiado (pÃ©galo en la barra)'); } catch (e) { setTempText('Copia y pega en la barra: ' + urlToCopy); }
-                    try { ta.remove(); } catch(e) {}
-                }
-            } catch (e) {}
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            try {
-                const intro = document.getElementById('intro-overlay');
-                if (!intro) return;
-                const toast = document.getElementById('hw-accel-toast');
-                if (!toast) return;
-                if (isHardwareAccelerationLikelyDisabled()) {
-                    toast.classList.remove('show');
-                    toast.offsetHeight;
-                    toast.classList.add('show');
-
-                    try {
-                        const t = document.getElementById('hw-accel-toast-text');
-                        const b = document.getElementById('hw-accel-toast-btn');
-                        const bind = (el) => {
-                            if (!el || el.__hwAccelBound) return;
-                            el.__hwAccelBound = true;
-                            el.addEventListener('click', (ev) => {
-                                try { ev.stopPropagation(); } catch(e) {}
-                                openHardwareAccelerationSettingsFromToast();
-                            });
-                        };
-                        bind(t);
-                        bind(b);
-                    } catch (e) {}
-                }
-            } catch (e) {}
-        });
-
-        function getMediaVolumeBoost(mediaEl) {
-            try {
-                if (!mediaEl || !mediaEl.dataset) return 1;
-                const v = parseFloat(mediaEl.dataset.volumeBoost || '1');
-                return (isFinite(v) && v > 0) ? v : 1;
-            } catch (e) { return 1; }
-        }
-
-        function applyVolumeBoost(baseVol, boost) {
-            const b = (isFinite(boost) && boost > 0) ? boost : 1;
-            const v = Number(baseVol) * b;
-            return Math.max(0, Math.min(1, v));
-        }
 
         function revealBgCycleButton() {
             const controls = document.querySelector('.controls');
@@ -3244,159 +2791,184 @@
             });
         }
 
-        function revealMenuWithSplitDrop(pb) {
+
+        function flyIntroSignature(overlay) {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            const footer = document.querySelector('.profile-credit');
+            const layer = document.createElement('div');
+            layer.className = 'signature-flight';
+            layer.setAttribute('aria-hidden', 'true');
+            document.body.append(layer);
+            const animations = [];
+            const parts = [
+                [overlay.querySelector('.intro-credit'), footer?.querySelector('.profile-credit-label')],
+                [overlay.querySelector('.rainbow-text'), footer?.querySelector('.rainbow-text')]
+            ];
+            const textBox = (node) => {
+                const range = document.createRange();
+                range.selectNodeContents(node);
+                return range.getBoundingClientRect();
+            };
+            const makeCopy = (node, box) => {
+                const copy = document.createElement('span');
+                const style = getComputedStyle(node);
+                copy.textContent = node.textContent;
+                const props = ['font-family', 'font-size', 'font-style', 'font-weight', 'line-height',
+                    'letter-spacing', 'text-transform', 'color', 'text-shadow', 'background-image',
+                    'background-size', 'background-position', 'background-repeat', 'background-clip',
+                    '-webkit-text-fill-color', 'padding'];
+                for (const prop of props) copy.style.setProperty(prop, style.getPropertyValue(prop), 'important');
+                layer.append(copy);
+                const copyBox = textBox(copy);
+                const x = box.left - copyBox.left, y = box.top - copyBox.top;
+                copy.style.left = x + 'px';
+                copy.style.top = y + 'px';
+                copy.style.transformOrigin = (box.left - x) + 'px ' + (box.top - y) + 'px';
+                return copy;
+            };
+            let movingRainbow, footerRainbow;
+            const clear = () => {
+                window.removeEventListener('resize', clear);
+                if (footerRainbow && Number.isFinite(movingRainbow?.currentTime)) {
+                    footerRainbow.currentTime = movingRainbow.currentTime;
+                }
+                for (const animation of animations) animation.cancel();
+                layer.remove();
+                overlay.classList.remove('signature-departed');
+                document.body.classList.remove('signature-in-flight');
+            };
+
             try {
-                if (!pb) return false;
-
-                pb.hidden = false;
-                pb.setAttribute('aria-hidden', 'false');
-                pb.classList.add('menu-split-revealing');
-                gsap.set(pb, {
-                    opacity: 0,
-                    y: -120,
-                    scale: 0.985,
-                    force3D: true,
-                    transformOrigin: 'center center'
+                const glyphs = parts.map(([source, target]) => {
+                    if (!source || !target) return null;
+                    const from = textBox(source), to = textBox(target);
+                    if (!from.width || !from.height || !to.width || !to.height) return null;
+                    return { source, target, from, to };
                 });
+                if (glyphs.some(glyph => !glyph)) { clear(); return; }
 
-                const header = pb.querySelector('.profile-header');
-                const info = pb.querySelector('.profile-info');
-                const spacer = pb.querySelector('.bio-spacer');
-                const footer = pb.querySelector('.profile-footer');
-
-                const groups = [
-                    { nodes: [header], y: -38, delay: 0.00, opacity: 0.0, scale: 0.995 },
-                    { nodes: [info, spacer], y: -24, delay: 0.10, opacity: 0.0, scale: 0.997 },
-                    { nodes: [footer], y: -16, delay: 0.20, opacity: 0.0, scale: 0.995 }
+                // Both words ride the same path. They keep the stacked layout first,
+                // then the top line slides left before settling onto the bottom line.
+                const center = box => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+                const fromAnchor = center(glyphs[1].from), toAnchor = center(glyphs[1].to);
+                const lerp = (a, b, t) => a + (b - a) * t;
+                const { from: largeFrac, to: smallFrac } = glyphs[1];
+                const introScale = largeFrac.height / smallFrac.height;
+                const rowScale = 1 / introScale;
+                const stages = [
+                    { offset: 0, travel: 0, scale: 1, side: 0, line: 0, size: 0, labelSize: 0 },
+                    { offset: .41, travel: .52, scale: .54, side: 0, line: 0, size: 0, labelSize: .36 },
+                    { offset: .68, travel: .78, scale: rowScale, side: 1, line: 0, size: 0, labelSize: 1 },
+                    { offset: .88, travel: .95, scale: rowScale, side: 1, line: 1, size: 1, labelSize: 1 },
+                    { offset: 1, travel: 1, scale: rowScale, side: 1, line: 1, size: 1, labelSize: 1 }
                 ];
 
-                const animTargets = [];
-                groups.forEach((group) => {
-                    group.nodes.forEach((node) => {
-                        if (!node) return;
-                        animTargets.push(node);
-                        gsap.set(node, {
-                            opacity: group.opacity,
-                            y: group.y,
-                            scale: group.scale,
-                            force3D: true,
-                            transformOrigin: 'center top'
-                        });
-                    });
-                });
-
-                pb.style.pointerEvents = 'none';
-                pb.classList.add('show');
-
-                requestAnimationFrame(() => {
-                    gsap.to(pb, {
-                        opacity: 1,
-                        y: 0,
-                        scale: 1,
-                        duration: 0.82,
-                        ease: 'power3.out',
-                        overwrite: 'auto'
-                    });
-
-                    groups.forEach((group) => {
-                        group.nodes.forEach((node) => {
-                            if (!node) return;
-                            gsap.to(node, {
-                                opacity: 1,
-                                y: 0,
-                                scale: 1,
-                                duration: 0.64,
-                                delay: group.delay,
-                                ease: 'power2.out',
-                                force3D: true,
-                                overwrite: 'auto'
-                            });
-                        });
-                    });
-
-                    gsap.delayedCall(0.92, () => {
-                        try { pb.style.pointerEvents = ''; } catch (e) {}
-                        try { pb.style.visibility = ''; } catch (e) {}
-                        try { pb.classList.remove('menu-split-revealing'); } catch (e) {}
-                        try { gsap.set(pb, { clearProps: 'transform,opacity' }); } catch (e) {}
-                        animTargets.forEach((node) => {
-                            try { gsap.set(node, { clearProps: 'transform,opacity' }); } catch (e) {}
-                        });
-                    });
-                });
-
-                return true;
-            } catch (e) {
-                return false;
-            }
-        }
-
-        function bindLowerVolumeAfterFirstBgLoop() {
-            try {
-                if (window.__lowerAfterFirstBgLoopBound) return;
-                window.__lowerAfterFirstBgLoopBound = true;
-                window.__didLowerAfterFirstBgLoop = false;
-
-                const bg = document.getElementById('background');
-                const music = document.getElementById('background-music');
-                const target = (bg && bg.tagName === 'VIDEO') ? bg : music;
-                if (!target) return;
-
-                const boost = getMediaVolumeBoost(target);
-
-                const lowerOnce = () => {
-                    try {
-                        try { if (typeof window !== 'undefined' && window.__suppressLowering === true) return; } catch(e) {}
-                        if (!window.__countLoopsAfterLobby) return;
-                        if (window.__didLowerAfterFirstBgLoop) return;
-                        window.__didLowerAfterFirstBgLoop = true;
-                        try { showVolumeLoweredToast(); } catch(e) {}
-                        fadeToVolume(target, applyVolumeBoost(0.03, boost), 1200);
-                    } catch(e) {}
-                };
-
-                try {
-                    if (bg && bg.tagName === 'VIDEO' && !bg.__lowerLoopTimeUpdateBound) {
-                        bg.__lowerLoopTimeUpdateBound = true;
-                        bg.__lowerPrevTime = 0;
-
-                        const onTU = () => {
-                            try {
-                                if (window.__didLowerAfterFirstBgLoop) return;
-                                const dur = bg.duration || 0;
-                                if (!dur || !isFinite(dur)) return;
-                                const ct = bg.currentTime || 0;
-                                const prev = bg.__lowerPrevTime || 0;
-                                if (prev > ct + 0.2 && (prev / dur) > 0.8) {
-                                    lowerOnce();
-                                }
-                                bg.__lowerPrevTime = ct;
-                            } catch(e) {}
+                for (const { source, target, from, to } of glyphs) {
+                    const isLabel = source === glyphs[0].source;
+                    // Use the footer's exact glyph for frac so handoff cannot resize it.
+                    const origin = isLabel ? makeCopy(source, from) : makeCopy(target, to);
+                    const a = center(from), z = center(to);
+                    const poses = stages.map(step => {
+                        const size = isLabel ? step.labelSize : step.size;
+                        const scale = isLabel ? 1 : step.scale;
+                        const width = lerp(from.width * scale, to.width, size);
+                        const height = lerp(from.height * scale, to.height, size);
+                        let stackedY = (a.y - fromAnchor.y) * step.scale;
+                        if (isLabel && step.offset > 0 && !step.side) {
+                            // Leave space for the larger word without shrinking this line too far.
+                            stackedY = Math.min(stackedY, -(glyphs[1].from.height * step.scale + height) / 2 - 3);
+                        }
+                        return {
+                            offset: step.offset,
+                            x: lerp(fromAnchor.x, toAnchor.x, step.travel)
+                                + lerp((a.x - fromAnchor.x) * step.scale, z.x - toAnchor.x, step.side),
+                            y: lerp(fromAnchor.y, toAnchor.y, step.travel)
+                                + lerp(stackedY, z.y - toAnchor.y, step.line),
+                            width, height
                         };
-                        bg.addEventListener('timeupdate', onTU);
+                    });
+                    // Round the last two joins and ease into the resting point without a bounce.
+                    const approach = poses.slice(0, 3);
+                    const speed = (a, b, key) => (b[key] - a[key]) / (b.offset - a.offset);
+                    const tangent = (a, b) => a * b > 0 ? 2 * a * b / (a + b) : 0;
+                    for (let i = 2; i < poses.length - 1; i++) {
+                        const previous = poses[i - 1], a = poses[i], b = poses[i + 1], next = poses[i + 2];
+                        const dt = b.offset - a.offset;
+                        for (let n = 1; n <= 8; n++) {
+                            const u = n / 8, u2 = u * u, u3 = u2 * u;
+                            const pose = { offset: lerp(a.offset, b.offset, u) };
+                            for (const key of ['x', 'y', 'width', 'height']) {
+                                const incoming = speed(previous, a, key), segment = speed(a, b, key);
+                                const m0 = i === 2 && incoming * segment > 0
+                                    ? Math.sign(segment) * Math.min(Math.abs(incoming), 2 * Math.abs(segment))
+                                    : tangent(incoming, segment);
+                                const m1 = next ? tangent(segment, speed(b, next, key)) : 0;
+                                pose[key] = (2 * u3 - 3 * u2 + 1) * a[key] + (u3 - 2 * u2 + u) * dt * m0
+                                    + (3 * u2 - 2 * u3) * b[key] + (u3 - u2) * dt * m1;
+                            }
+                            approach.push(pose);
+                        }
                     }
-                } catch(e) {}
-            } catch (e) {}
+                    const keyframes = box => approach.map(pose => {
+                        const phase = pose.offset;
+                        const fracScale = phase <= .41 ? lerp(introScale, introScale * .54, phase / .41)
+                            : phase < .68 ? lerp(introScale * .54, 1, (phase - .41) / .27) : 1;
+                        const scale = isLabel ? Math.min(pose.width / box.width, pose.height / box.height) : fracScale;
+                        const x = pose.x - box.left - box.width * scale / 2;
+                        const y = pose.y - box.top - box.height * scale / 2;
+                        return { offset: pose.offset, transform: 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')' };
+                    });
+                    const timing = { duration: 1380, fill: 'both' };
+                    const motion = { ...timing, easing: 'cubic-bezier(.30,.08,.40,.96)' };
+                    animations.push(origin.animate(keyframes(isLabel ? from : to), motion));
+                    if (!isLabel) {
+                        // This word only changes position and scale; keep the intro lettering.
+                        const phase = source.getAnimations().find(animation => animation.animationName === 'rainbow-pan')?.currentTime;
+                        if (Number.isFinite(phase)) {
+                            origin.style.removeProperty('background-position');
+                            origin.style.animation = 'rainbow-pan 1.2s linear infinite';
+                            movingRainbow = origin.getAnimations().find(animation => animation.animationName === 'rainbow-pan');
+                            if (movingRainbow) movingRainbow.currentTime = phase;
+                            footerRainbow = target.getAnimations().find(animation => animation.animationName === 'rainbow-pan');
+                        }
+                        continue;
+                    }
+                    const landing = makeCopy(target, to);
+                    animations.push(landing.animate(keyframes(to), motion));
+                    for (const [copy, startOpacity] of [[origin, 1], [landing, 0]]) {
+                        animations.push(copy.animate([
+                            { opacity: startOpacity },
+                            { opacity: startOpacity, offset: .38, easing: 'ease-in-out' },
+                            { opacity: 1 - startOpacity, offset: .91 },
+                            { opacity: 1 - startOpacity }
+                        ], timing));
+                    }
+                }
+                document.body.classList.add('signature-in-flight');
+                overlay.classList.add('signature-departed');
+                window.addEventListener('resize', clear, { once: true });
+                Promise.all(animations.map(animation => animation.finished)).then(clear, clear);
+            } catch {
+                clear();
+            }
         }
 
         function revealContent() {
             const overlay = document.getElementById('intro-overlay');
             const container = document.querySelector('.container');
             const bg = document.getElementById('background');
-            const music = document.getElementById('background-music');
             const pb = document.getElementById('profile-block');
             const cursor = document.querySelector('.custom-cursor');
 
-
-            const isIOS = /iP(ad|hone|od)/.test(navigator.userAgent) ||
-                          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-            if (overlay) {
+            if (overlay && !overlay.classList.contains('hiding')) {
+                flyIntroSignature(overlay);
                 overlay.classList.add('hiding');
-                try { document.body.classList.remove('intro-active'); } catch(e) {}
+                try { document.body.classList.add('intro-opening'); document.body.classList.remove('intro-active'); } catch(e) {}
                 setTimeout(() => {
                     overlay.remove();
-                }, 1200);
+                    document.body.classList.remove('intro-opening');
+                }, 480);
             }
 
             if (container) {
@@ -3405,101 +2977,24 @@
                 container.style.opacity = '1';
             }
 
+            if (bg) bg.style.display = 'block';
 
-                if (bg) {
-                    if (bg.tagName === 'VIDEO') {
-                        bg.style.display = 'block';
-                    } else {
-                        bg.style.display = 'block';
-                    }
-                }
-
-                try {
-                    if (bg && bg.tagName === 'VIDEO' && !isIOS) {
-                        try {
-                            bg.muted = false;
-                            try {
-                                if (bg.paused) {
-                                    try { bg.currentTime = 0; } catch(e){}
-                                    bg.play().catch(() => {});
-                                }
-                            } catch(e){
-                                try { bg.currentTime = 0; bg.play().catch(()=>{}); } catch(_){}
-                            }
-                        } catch (e) {}
-                        if (music) {
-                            try { music.pause(); } catch (e) {}
-                            try { music.muted = true; } catch (e) {}
-                        }
-                    }
-                } catch (e) {}
             if (cursor) {
                 cursor.style.display = 'block';
             }
 
             if (pb) {
-                setTimeout(() => {
-                    if (!revealMenuWithSplitDrop(pb)) {
-                        pb.classList.add('show');
-                        pb.style.pointerEvents = 'auto';
-                    }
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    pb.hidden = false;
+                    pb.setAttribute('aria-hidden', 'false');
+                    pb.classList.add('show');
+                    pb.style.pointerEvents = 'auto';
                     try { revealBgCycleButton(); } catch (e) {}
-                    try {
-                        const bg = document.getElementById('background');
-                        const music = document.getElementById('background-music');
-                        if (bg && bg.tagName === 'VIDEO' && !isIOS) {
-                            try {
-                                if (!bg.__loopDetectorBound) {
-                                    bg.__loopDetectorBound = true;
-                                    bg.__loopCount = 0;
-                                    bg.__prevTime = 0;
-                                    bg.__secondSetupDone = false;
-                                    const onTimeUpdate = () => {
-                                        try {
-                                            const dur = bg.duration || 0;
-                                            if (!dur || !isFinite(dur)) return;
-                                            const ct = bg.currentTime || 0;
-                                            const prev = bg.__prevTime || 0;
-                                            if (prev > ct + 0.2 && (prev/dur) > 0.8) {
-                                                bg.__loopCount = (bg.__loopCount || 0) + 1;
-                                                try {
-                                                    try { if (typeof window !== 'undefined' && window.__suppressLowering === true) return; } catch(e) {}
-                                                    if (window.__countLoopsAfterLobby && !window.__didLowerAfterFirstBgLoop && bg.__loopCount >= 1) {
-                                                        window.__didLowerAfterFirstBgLoop = true;
-                                                        try { showVolumeLoweredToast(); } catch(e) {}
-                                                        const boost = getMediaVolumeBoost(bg);
-                                                        fadeToVolume(bg, applyVolumeBoost(0.03, boost), 1200);
-                                                    }
-                                                } catch(e){}
-                                            }
-                                            bg.__prevTime = ct;
-                                        } catch(e){}
-                                    };
-                                    bg.addEventListener('timeupdate', onTimeUpdate);
-                                }
-                            } catch(e){}
-                        }
-                    } catch (e) {}
+                    document.dispatchEvent(new Event('profileopen'));
                     
-                }, 900);
+                }));
             }
 
-            try {
-                if (bg) {
-                    if (bg.tagName === 'VIDEO') {
-                        bg.setAttribute('playsinline', '');
-                        bg.setAttribute('webkit-playsinline', '');
-                        bg.playsInline = true;
-
-                        if (isIOS) {
-                            bg.style.display = 'block';
-                            try { bg.muted = true; } catch (e) {}
-                            try { bg.play().catch(() => {}); } catch (e) {}
-                        }
-                    } else {
-                    }
-                }
-            } catch (e) {}
         }
     </script>
     
@@ -3509,6 +3004,7 @@
         
         
         <video id="background" alt="background" aria-hidden="true" autoplay loop muted playsinline webkit-playsinline style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: fill; object-position: center center; z-index: 1; pointer-events: none; display: none;"></video>
+        <video id="rapunzel-background" aria-hidden="true" playsinline preload="none"></video>
         <div id="bg-transition-overlay" aria-hidden="true"></div>
         <script>
             (function setupSingleBackground(){
@@ -3646,25 +3142,39 @@
                     });
 
 
-                    async function startPlaybackWithBestEffort(){
-                        try { video.muted = false; } catch(e){}
-                        try {
-                            const boost = parseFloat((video.dataset && video.dataset.volumeBoost) ? video.dataset.volumeBoost : '1') || 1;
-                            video.volume = Math.min(1, DEFAULT_VIDEO_VOL * boost);
-                        } catch(e){}
+                    let playbackAttempt = 0;
+                    async function startPlaybackWithBestEffort() {
+                        const attempt = ++playbackAttempt;
+                        const src = video.src;
                         try {
                             await video.play();
-                            return; // sonido activado
-                        } catch (e) {
+                        } catch (error) {
+                            if (error.name !== 'NotAllowedError' || attempt !== playbackAttempt ||
+                                video.src !== src || video.dataset.manualAudio || video.dataset.special) return;
+                            video.muted = true;
+                            video.play().catch(() => {});
                         }
-                        try { video.muted = true; video.setAttribute('muted',''); } catch(e){}
-                        try { await video.play(); } catch(e){}
                     }
+
+                    function enableSoundOnGesture(event) {
+                        if (!event.isTrusted || window.__suspendBgAutoResume || video.dataset.special ||
+                            video.dataset.manualAudio || (!video.muted && !video.paused)) return;
+                        if (navigator.userActivation && !navigator.userActivation.isActive) return;
+                        video.muted = false;
+                        // Keep this synchronous and ahead of flower/cycle handlers.
+                        startPlaybackWithBestEffort();
+                    }
+                    window.addEventListener('click', enableSoundOnGesture, { capture: true });
+                    window.addEventListener('keydown', enableSoundOnGesture, { capture: true });
+
+                    video.volume = DEFAULT_VIDEO_VOL;
+                    video.muted = false;
 
                     try {
                         const tried = new Set([chosenIdx]);
                         video.addEventListener('error', () => {
                             try {
+                                if (video.dataset.special) return;
                                 if (tried.size >= (BG_MAX - BG_MIN + 1)) return;
                                 let next = null;
                                 try {
@@ -3716,7 +3226,9 @@
         </div>
 
         <div class="controls" aria-label="Controles de fondo">
-            <button id="bg-cycle-button" class="bg-cycle-btn" type="button" title="Cambiar fondo" aria-label="Cambiar fondo">
+            <button id="bg-cycle-button" class="bg-cycle-btn" type="button" aria-label="Cambiar fondo">
+                <span class="bg-cycle-symbol" aria-hidden="true">↻</span>
+                <span class="bg-cycle-label">Fondo</span>
                 <span id="bg-index-display">1</span>
             </button>
         </div>
@@ -3738,15 +3250,17 @@
                                     try {
                                         const video = document.querySelector('video.profile-picture');
                                         if (!video) return;
-                                        const w = 32, h = 32;
+                                        const w = 12, h = 12;
                                         const canvas = document.createElement('canvas');
                                         canvas.width = w; canvas.height = h;
-                                        const ctx = canvas.getContext('2d');
+                                        const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-                                        let rafId = null;
+                                        let lastSample = -Infinity;
                                         function sampleFrame(){
                                             try {
-                                                if (video.readyState < 2) { rafId = requestAnimationFrame(sampleFrame); return; }
+                                                const now = performance.now();
+                                                if (document.hidden || video.paused || video.readyState < 2 || now - lastSample < 800) return;
+                                                lastSample = now;
                                                 ctx.drawImage(video, 0, 0, w, h);
                                                 const data = ctx.getImageData(0, 0, w, h).data;
                                                 let r=0,g=0,b=0,count=0;
@@ -3760,10 +3274,8 @@
                                                 const textCol = lum > 0.55 ? '#000000' : '#ffffff';
                                                 document.documentElement.style.setProperty('--video-text-color', textCol);
                                             } catch (e){}
-                                            rafId = requestAnimationFrame(sampleFrame);
                                         }
-                                        video.addEventListener('play', ()=>{ if (rafId) cancelAnimationFrame(rafId); sampleFrame(); }, { passive: true });
-                                        if (!video.paused) sampleFrame();
+                                        video.addEventListener('timeupdate', sampleFrame);
                                     } catch(e){}
                                 })();
                                 </script>
@@ -3777,19 +3289,35 @@
                                     <div class="profile-info">
                                         <div class="name-and-badges">
                                             <div id="profile-name">
-                                                frac on top
+                                                Frac on top
                                                 
                                             </div>
                                             <div class="badge-box">
                                                 <div class="badge-box-inner">
                                                     <div class="badge-group">
                                                         <div class="badge-container">
-                                                            <a href="https://instagram.com/guillevgo" target="_blank" rel="noopener noreferrer">
-                                                                <img src="assets/boy.png" alt="boy" class="badge">
-                                                            </a>
+                                                            <button id="rapunzel-flower" type="button" aria-label="Reproducir la flor de Rapunzel">
+                                                                <!-- Referencia local: https://es.pinterest.com/pin/1010002653983952434/ -->
+                                                                <svg class="flower-petals" viewBox="105 110 840 695" aria-hidden="true" focusable="false">
+                                                                    <defs>
+                                                                        <clipPath id="rapunzel-petal-clip">
+                                                                            <path d="M321 119 C362 119 380 175 362 206 C355 217 343 223 326 222 C325 244 334 269 348 292 C354 255 367 225 399 218 C425 211 443 219 451 216 C471 200 500 190 527 201 C553 212 575 237 581 256 C607 247 642 242 675 240 C711 235 738 242 756 250 C785 254 807 265 821 294 C854 292 875 312 871 342 C867 367 850 390 829 408 C813 420 790 410 792 396 C772 412 740 423 717 434 C760 429 813 432 854 455 C907 483 921 519 934 574 C944 614 926 652 894 657 C868 661 829 653 808 640 C792 630 786 616 791 603 C764 608 743 598 725 589 C692 598 670 607 637 602 C635 625 619 643 600 633 C596 650 588 664 588 679 C579 730 540 781 496 794 C448 804 409 777 381 735 C357 701 338 675 333 653 C311 666 286 674 260 681 C285 697 266 719 243 728 C218 738 189 733 154 729 C125 723 112 697 111 674 C106 656 110 640 112 625 C103 596 117 578 141 561 C150 555 158 538 165 525 C170 518 184 511 193 506 C162 511 128 497 119 483 C105 462 126 444 153 439 C170 400 196 373 229 356 C260 338 292 332 322 327 C296 301 279 268 273 222 C262 173 274 121 321 119 Z"/>
+                                                                        </clipPath>
+                                                                        <radialGradient id="rapunzel-inner-light">
+                                                                            <stop stop-color="#fff8d5" stop-opacity=".96"/>
+                                                                            <stop offset=".46" stop-color="#ffd873" stop-opacity=".64"/>
+                                                                            <stop offset="1" stop-color="#ffc13d" stop-opacity="0"/>
+                                                                        </radialGradient>
+                                                                    </defs>
+                                                                    <g clip-path="url(#rapunzel-petal-clip)">
+                                                                        <image href="assets/flor-rapunzel-pinterest.jpg" width="1024" height="1024"/>
+                                                                        <ellipse class="flower-light" cx="503" cy="540" rx="480" ry="420" fill="url(#rapunzel-inner-light)"/>
+                                                                    </g>
+                                                                </svg>
+                                                            </button>
                                                         </div>
                                                         <div class="badge-container">
-                                                            <a href="https://tracker.gg/valorant/profile/riot/Frac%23ontop/overview?platform=pc&playlist=competitive&season=4c4b8cff-43eb-13d3-8f14-96b783c90cd2" target="_blank" rel="noopener noreferrer">
+                                                            <a href="https://tracker.gg/valorant/profile/riot/guisittoo%23ontop/overview?platform=pc&amp;playlist=competitive" target="_blank" rel="noopener noreferrer">
                                                                 <img src="assets/immo.webp" alt="Valorant" class="badge">
                                                             </a>
                                                         </div>
@@ -3862,15 +3390,15 @@
                                         
                                         <div class="presence-row">
                                         
-                                        <div id="discord-handle-global" class="discord-handle inline-presence no-music" data-manual-position="1">
+                                        <div id="discord-handle-global" class="discord-handle inline-presence no-music is-idle" data-manual-position="1">
                                             <div class="handle-inner">
                                                 <div class="handle-avatar-wrap">
-                                                    <img class="handle-avatar" src="" data-user-id="344060291543334914" alt="avatar">
+                                                    <img class="handle-avatar" src="assets/profile.jpg" data-user-id="344060291543334914" alt="Avatar de Discord">
                                                     <span class="handle-status idle" id="discord-status-indicator-badge" aria-hidden="true"></span>
                                                 </div>
                                                 <div class="handle-text-content">
                                                     <div class="handle-name-line">
-                                                        <div class="handle-name">frac on top</div>
+                                                        <div class="handle-name">Frac on top</div>
                                                         <span class="handle-status-text" id="discord-status-text-badge" style="display:none"></span>
                                                     </div>
                                                     <div class="handle-activity"></div>
@@ -3882,54 +3410,16 @@
                                         </div>
 
                                         
-                                        <div id="roblox-card" class="roblox-card" role="link" tabindex="0" aria-label="Abrir perfil de Roblox" onclick="window.location.href='https://www.roblox.com/es/users/3040315936/profile'" style="cursor: pointer;">
+                                        <div id="roblox-card" class="roblox-card">
                                             <div class="roblox-banner"></div>
-                                            <img class="roblox-avatar" src="assets/placeholder.png" alt="Roblox avatar">
+                                            <img class="roblox-avatar" src="assets/roblox.png" alt="Roblox avatar">
                                             <div class="roblox-info">
-                                                <div class="roblox-name"></div>
-                                                <div class="roblox-stats">-- Amigos</div>
+                                                <div class="roblox-name">Roblox</div>
+                                                <div class="roblox-stats"></div>
                                             </div>
                                         </div>
 
                                         </div> 
-                                        <script>
-                                            (function lockPresenceRowLayout(){
-                                                try {
-                                                    const row = document.querySelector('.presence-row');
-                                                    if (!row) return;
-                                                    const discord = row.querySelector('#discord-handle-global.inline-presence');
-                                                    const roblox = row.querySelector('#roblox-card');
-
-                                                    function updateLayout(){
-                                                        try {
-                                                            const dh = discord ? discord.getBoundingClientRect().height : 0;
-                                                            const rh = roblox ? roblox.getBoundingClientRect().height : 0;
-                                                            const h = Math.max(dh, rh);
-                                                            if (h > 0) row.style.minHeight = Math.ceil(h) + 'px';
-
-                                                            if (discord) {
-                                                                const dw = discord.getBoundingClientRect().width;
-                                                                if (dw > 0) row.style.setProperty('--discord-half-w', Math.round(dw / 2) + 'px');
-                                                            }
-                                                        } catch (e) {}
-                                                    }
-
-                                                    updateLayout();
-                                                    const ro = new ResizeObserver(() => updateLayout());
-                                                    if (discord) ro.observe(discord);
-                                                    if (roblox) ro.observe(roblox);
-
-                                                    if (discord) {
-                                                        const mo = new MutationObserver(() => updateLayout());
-                                                        mo.observe(discord, { childList: true, subtree: true, characterData: true });
-                                                    }
-
-                                                    window.addEventListener('load', updateLayout);
-                                                    setTimeout(updateLayout, 300);
-                                                    setTimeout(updateLayout, 1200);
-                                                } catch (e) {}
-                                            })();
-                                        </script>
                                         <script>
                                             (function(){
                                                 document.addEventListener('DOMContentLoaded', () => {
@@ -4014,13 +3504,6 @@
 
 
                 <div class="footer-bottom">
-                    <div class="visitor-counter filler" id="visitor-counter-placeholder" aria-hidden="true" style="opacity:0; pointer-events:none;">
-                        <svg class="visitor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                        </svg>
-                        <span id="visitor-count-placeholder">&nbsp;</span>
-                    </div>
                         <div class="footer-social-vertical">
                             <div class="footer-social-center">
                                 <a href="https://instagram.com/guillevgo" target="_blank" rel="noopener noreferrer">
@@ -4029,8 +3512,10 @@
                                 <a href="#" class="social-icon-container" aria-label="Discord">
                                     <img src="assets/discord.png" alt="Discord" class="social-icon" />
                                 </a>
-                                <a href="https://www.roblox.com/es/users/3040315936/profile" target="_blank" rel="noopener noreferrer">
-                                    <img src="assets/roblox.png" alt="Roblox" class="social-icon" />
+                                <a href="https://www.roblox.com/es/users/3040315936/profile" target="_blank" rel="noopener noreferrer" aria-label="Roblox">
+                                    <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M5 1.5 22.5 5 19 22.5 1.5 19ZM10.4 9.6 9.6 13.6 13.6 14.4 14.4 10.4Z"/>
+                                    </svg>
                                 </a>
                             </div>
                             <a href="https://open.spotify.com/user/31ukwkthawy7l5tnzprnphhpgaaq?si=HM58VeQnRCqTjNVphevT5g" target="_blank" rel="noopener noreferrer" class="footer-social-spotify" aria-label="Spotify">
@@ -4046,40 +3531,14 @@
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
                         </svg>
-                        <span id="visitor-count">Cargando...</span>
+                        <span id="visitor-count" aria-live="polite"></span>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function(){
-            try {
-                const real = document.querySelector('div.visitor-counter:not(.filler)');
-                const placeholder = document.getElementById('visitor-counter-placeholder');
-                if (!placeholder) return;
-                placeholder.style.visibility = 'hidden';
-                placeholder.style.pointerEvents = 'none';
-                placeholder.style.background = 'transparent';
-                placeholder.style.border = 'none';
-                placeholder.style.boxShadow = 'none';
-                placeholder.style.color = 'transparent';
-
-                if (real) {
-                    const r = real.getBoundingClientRect();
-                    placeholder.style.width = Math.ceil(r.width) + 'px';
-                    placeholder.style.height = Math.ceil(r.height) + 'px';
-                    placeholder.style.minWidth = Math.ceil(r.width) + 'px';
-                    placeholder.style.minHeight = Math.ceil(r.height) + 'px';
-                    placeholder.style.opacity = '0';
-                } else {
-                    placeholder.style.minWidth = '140px';
-                    placeholder.style.minHeight = '35px';
-                }
-            } catch (e) { console.warn('placeholder sizing failed', e); }
-        });
-    </script>
+    <footer class="profile-credit"><span class="profile-credit-label">created by</span> <span class="rainbow-text">frac</span></footer>
 
     <audio id="background-music" loop>
         <source src="" type="audio/mp3">
@@ -4102,54 +3561,8 @@
 
 
     <script src="script.js?v=2"></script>
+    <script src="roblox-card.js"></script>
 
-    <script>
-        (function(){
-            let audioEnabled = false;
-
-            function enableBackgroundAudioOnce(){
-                if (audioEnabled) return;
-                audioEnabled = true;
-                try {
-                    const bg = document.getElementById('background');
-                    const music = document.getElementById('background-music');
-
-                    if (bg && bg.tagName === 'VIDEO') {
-                        try {
-                            bg.muted = false;
-                            if (typeof bg.volume === 'number') {
-                                const boost = parseFloat((bg.dataset && bg.dataset.volumeBoost) ? bg.dataset.volumeBoost : '1') || 1;
-                                bg.volume = Math.min(1, 0.05 * boost);
-                            }
-                            bg.play().catch(()=>{});
-                        } catch(e){}
-                    } else if (music) {
-                        try {
-                            music.muted = false;
-                            if (typeof music.volume === 'number') music.volume = 0.05;
-                            music.play().catch(()=>{});
-                        } catch(e){}
-                    }
-                } catch(e){}
-            }
-
-            window.addEventListener('load', () => {
-                try { enableBackgroundAudioOnce(); } catch(e){}
-            });
-
-            function bindOnce(evt){
-                const handler = () => {
-                    enableBackgroundAudioOnce();
-                    document.removeEventListener(evt, handler, true);
-                };
-                document.addEventListener(evt, handler, true);
-            }
-
-            bindOnce('click');
-            bindOnce('touchend');
-            bindOnce('keydown');
-        })();
-    </script>
 
     <script>
         (function(){
@@ -4268,54 +3681,6 @@
         });
     </script>
 
-    <script>
-        (function(){
-            const messages = [
-                'frac on top',
-                'guillevgo on ig',
-                'frac on top',
-                'guillevgo on ig',
-            ];
-            const baseType = 330;      // base ms por carÃ¡cter al escribir (aumentado para mÃ¡s fluidez)
-            const baseErase = 80;      // base ms por carÃ¡cter al borrar (aumentado)
-            const pauseAfterFull = 3800;   // ms que permanece el texto completo
-            const pauseAfterErase = 700;   // pausa antes de siguiente mensaje
-            let idx = 0;
-
-            const easeInOutQuad = t => t < 0.5 ? 2*t*t : -1 + (4 - 2*t)*t;
-
-            function typeMessage(msg, i = 0){
-                if (i <= msg.length) {
-                    document.title = msg.slice(0, i) + (i < msg.length ? '|' : '');
-                    const progress = i / Math.max(1, msg.length);
-                    const delay = Math.max(18, Math.round(baseType * (1 - 0.45 * easeInOutQuad(progress))));
-                    setTimeout(() => typeMessage(msg, i + 1), delay);
-                } else {
-                    document.title = msg; // texto completo sin caret
-                    setTimeout(() => eraseMessage(msg, msg.length - 1), pauseAfterFull);
-                }
-            }
-
-            function eraseMessage(msg, i){
-                if (i >= 1) {
-                    document.title = msg.slice(0, i);
-                    const progress = 1 - (i / Math.max(1, msg.length)); // from 0 -> 1 as we erase
-                    const delay = Math.max(16, Math.round(baseErase * (1 + 0.9 * easeInOutQuad(progress))));
-                    setTimeout(() => eraseMessage(msg, i - 1), delay);
-                } else {
-                    document.title = '|';
-                    idx = (idx + 1) % messages.length;
-                    setTimeout(() => typeMessage(messages[idx], 0), pauseAfterErase);
-                }
-            }
-
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', () => setTimeout(() => typeMessage(messages[idx], 0), 300));
-            } else {
-                setTimeout(() => typeMessage(messages[idx], 0), 300);
-            }
-        })();
-    </script>
 
     
 
@@ -4387,95 +3752,6 @@
                     }
                 });
 
-                (function useFixedDiscordId(){
-                    const fixedId = '344060291543334914';
-                    const handleAvatar = container.querySelector('.discord-handle .handle-avatar');
-                    const handleStatus = container.querySelector('.discord-handle .handle-status');
-                    const handleName = container.querySelector('.discord-handle .handle-name');
-                    const handleActivity = container.querySelector('.discord-handle .handle-activity');
-                    const robloxAvatarEl = document.querySelector('#roblox-card .roblox-avatar');
-                    const robloxStatsEl = document.querySelector('#roblox-card .roblox-stats');
-                    const robloxNameEl = document.querySelector('#roblox-card .roblox-name');
-                    
-                    fetch('https://api-discord-status-production.up.railway.app/').then(r => r.json()).then(json => {
-                        const payload = json.data || {};
-                        const discordUser = payload.discord_user || {};
-                        const discordStatus = payload.discord_status || 'offline';
-                        const _rawActivities = payload.activities || [];
-                        const activities = (_rawActivities || []).filter(a => {
-                            try {
-                                if (!a) return false;
-                                const appId = String((a.applicationId || a.application_id || (a.application && a.application.id) || '')).trim();
-                                return appId !== '914970580812447764';
-                            } catch (e) { return true; }
-                        });
-
-                        try {
-                            const roblox = (
-                                payload.roblox ||
-                                payload.roblox_user ||
-                                payload.roblox_profile ||
-                                payload.robloxData ||
-                                payload // fallback: plano
-                            ) || {};
-
-                            const rbxAvatarUrl = roblox.avatar || roblox.avatarUrl || roblox.avatar_png || null;
-                            const rbxFriends = roblox.friends ?? roblox.friendsCount ?? roblox.friends_total ?? null;
-                            const rbxDisplayName = roblox.displayName || roblox.username || roblox.name || null;
-
-                            try { console.log('Roblox payload:', { avatar: rbxAvatarUrl, friends: rbxFriends }); } catch(e) {}
-
-                            if (robloxAvatarEl && rbxAvatarUrl) {
-                                robloxAvatarEl.src = String(rbxAvatarUrl);
-                            }
-                            if (robloxNameEl) {
-                                robloxNameEl.textContent = rbxDisplayName ? String(rbxDisplayName) : '';
-                            }
-                            if (robloxStatsEl) {
-                                const friendsTxt = (rbxFriends !== undefined && rbxFriends !== null) ? rbxFriends : '--';
-                                robloxStatsEl.textContent = `${friendsTxt} Amigos`;
-                            }
-                        } catch (e) {
-                        }
-
-                        if (handleAvatar && discordUser.id && discordUser.avatar) {
-                            handleAvatar.src = `https://cdn.discordapp.com/avatars/${discordUser.id}/${discordUser.avatar}.png?size=128`;
-                        } else if (handleAvatar) {
-                            handleAvatar.src = `https://cdn.discordapp.com/embed/avatars/${discordUser.discriminator % 5}.png`;
-                        }
-
-                        if (handleName) {
-                            handleName.textContent = '@fracpre'; // Mantener el nick personalizado
-                            if (handleName.dataset) handleName.dataset.original = '@fracpre';
-                        }
-                        
-                        if (handleStatus) {
-                            handleStatus.className = 'handle-status ' + discordStatus;
-                        }
-
-                        if (handleActivity) {
-                            const customActivity = activities.find(a => a.type === 4); // Custom status
-                            const playingActivity = activities.find(a => a.type === 0 && a.name !== 'Spotify'); // Playing a game, exclude Spotify
-                            const spotifyActivity = activities.find(a => a.name === 'Spotify' && a.type === 2); // Spotify
-
-                            if (playingActivity && playingActivity.name) {
-                                handleActivity.textContent = `Jugando ${playingActivity.name}`;
-                            } else if (spotifyActivity && spotifyActivity.details) {
-                                try { handleActivity.textContent = String(spotifyActivity.details).replace(/Spotify\s*[-â€“â€”:\s]*/ig, '').trim(); } catch(e) { handleActivity.textContent = spotifyActivity.details; }
-                            } else {
-                                handleActivity.textContent = ''; // Limpiar si no hay actividad
-                            }
-                        }
-
-                    }).catch((error)=>{
-                        console.error('Error fetching Lanyard data:', error);
-                        if (handleName) handleName.textContent = '@fracpre';
-                        if (handleStatus) handleStatus.className = 'handle-status offline';
-                        if (handleActivity) handleActivity.textContent = 'Error al cargar';
-                        if (robloxStatsEl) robloxStatsEl.textContent = '-- Amigos';
-                        if (robloxAvatarEl) robloxAvatarEl.src = 'assets/placeholder.png';
-                    });
-                })();
             });
         })();
     </script>

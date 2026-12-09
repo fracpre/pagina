@@ -484,16 +484,6 @@ function normalizePresencePayload(raw) {
   const discordActivities = Array.isArray(obj.discord_activities) ? obj.discord_activities : null;
 
   
-  const robloxUser = {
-    username: obj.roblox_username || null,
-    display_name: obj.roblox_display_name || null,
-    avatar_url: obj.roblox_avatar || null,
-    body_avatar_url: obj.roblox_body_avatar || null,
-    friends_count: typeof obj.roblox_friends === 'number' ? obj.roblox_friends : null,
-    bio: obj.roblox_bio || null,
-    link: obj.roblox_link || null
-  };
-
   const out = {
     discord_status: discordStatus,
     status: discordStatus,
@@ -507,8 +497,7 @@ function normalizePresencePayload(raw) {
     activities: discordActivities || activities,
     
     spotify: (listeningToSpotify && artUrl) ? { album_art_url: artUrl } : null,
-    listening_to_spotify: !!listeningToSpotify,
-    roblox_user: (robloxUser.username || robloxUser.display_name || robloxUser.avatar_url) ? robloxUser : null
+    listening_to_spotify: !!listeningToSpotify
   };
 
   
@@ -787,9 +776,7 @@ function ensureBackgroundVideoUnpausable(videoEl) {
           if (videoEl.dataset && videoEl.dataset.suspendAutoResume === '1') return;
           if (typeof window !== 'undefined' && window.__suspendBgAutoResume === true) return;
         } catch (e) {}
-        if (videoEl.paused) videoEl.play().catch(() => {
-          try { videoEl.muted = true; videoEl.play().catch(() => {}); } catch (e) {}
-        });
+        if (videoEl.paused && !videoEl.error && !videoEl.dataset.special) videoEl.play().catch(() => {});
       } catch (e) {}
     };
 
@@ -820,10 +807,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const bgCycleButton = document.getElementById('bg-cycle-button');
   const resultsButtonContainer = document.getElementById('results-button-container');
   const resultsButton = document.getElementById('results-theme');
-  const volumeIcon = document.getElementById('volume-icon');
-  const volumeSlider = document.getElementById('volume-slider');
   const transparencySlider = document.getElementById('transparency-slider');
   const backgroundVideo = document.getElementById('background');
+  const flowerVideo = document.getElementById('rapunzel-background');
   const hackerOverlay = document.getElementById('hacker-overlay');
   const snowOverlay = document.getElementById('snow-overlay');
   const glitchOverlay = document.querySelector('.glitch-overlay');
@@ -976,310 +962,59 @@ document.addEventListener('DOMContentLoaded', () => {
   const cursor = document.querySelector('.custom-cursor');
   const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
 
-  const nameColorCanvas = document.createElement('canvas');
-  nameColorCanvas.width = 32;
-  nameColorCanvas.height = 18;
-  const nameColorCtx = nameColorCanvas.getContext('2d', { willReadFrequently: true });
-  const nameColorState = {
-    r: 64,
-    g: 95,
-    b: 202,
-  };
+  const profileName = document.getElementById('profile-name');
+  const sampleCanvas = document.createElement('canvas');
+  sampleCanvas.width = 16;
+  sampleCanvas.height = 9;
+  const sampleContext = sampleCanvas.getContext('2d', { willReadFrequently: true });
+  const sceneHistory = [];
+  let lastSample = -Infinity;
+  let previousTint = null, sampledVideo = null;
 
-  function updateNameStroke(color) {
+  function updateSceneTint() {
+    const video = flowerVideo.dataset.foreground === '1' ? flowerVideo : backgroundVideo;
+    if (!sampleContext || document.hidden || video.paused || video.readyState < 2) return;
+    if (sampledVideo !== video) { sampledVideo = video; sceneHistory.length = 0; }
+    const now = performance.now();
+    if (now - lastSample < 600) return;
+    lastSample = now;
+
+    let pixels;
     try {
-      const red = Math.max(0, Math.min(255, Number(color && color.r) || 0));
-      const green = Math.max(0, Math.min(255, Number(color && color.g) || 0));
-      const blue = Math.max(0, Math.min(255, Number(color && color.b) || 0));
-      const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
-      const stroke = luminance < 0.42
-        ? 'rgba(255, 255, 255, 0.28)'
-        : 'rgba(0, 0, 0, 0.22)';
-      document.body.style.setProperty('--name-stroke', stroke);
-    } catch (e) {}
-  }
+      sampleContext.drawImage(video, 0, 0, 16, 9);
+      pixels = sampleContext.getImageData(0, 0, 16, 9).data;
+    } catch { return; }
 
-  function rgbToCssVars(color) {
-    const next = {
-      r: Math.max(0, Math.min(255, Math.round(color.r))),
-      g: Math.max(0, Math.min(255, Math.round(color.g))),
-      b: Math.max(0, Math.min(255, Math.round(color.b))),
-    };
-
-    nameColorState.r = next.r;
-    nameColorState.g = next.g;
-    nameColorState.b = next.b;
-
-    try {
-      document.body.style.setProperty('--name-r', String(next.r));
-      document.body.style.setProperty('--name-g', String(next.g));
-      document.body.style.setProperty('--name-b', String(next.b));
-      updateNameStroke(next);
-    } catch (e) {}
-  }
-
-  function mixNameColor(color, amount = 0.28) {
-    const a = Math.max(0, Math.min(1, amount));
-    rgbToCssVars({
-      r: nameColorState.r + (color.r - nameColorState.r) * a,
-      g: nameColorState.g + (color.g - nameColorState.g) * a,
-      b: nameColorState.b + (color.b - nameColorState.b) * a,
+    const sums = [0, 0, 0];
+    let weight = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      const light = 0.213 * r + 0.715 * g + 0.072 * b;
+      if (light < 18 || light > 237) continue;
+      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+      const w = 0.5 + 3 * (chroma / 100) ** 2;
+      sums[0] += r * w;
+      sums[1] += g * w;
+      sums[2] += b * w;
+      weight += w;
+    }
+    if (weight < 14) return;
+    sceneHistory.push(sums.map(sum => sum / weight));
+    if (sceneHistory.length < 3) return;
+    if (sceneHistory.length > 3) sceneHistory.shift();
+    const tint = sums.map((_, channel) => {
+      const [a, b, c] = sceneHistory.map(sample => sample[channel]);
+      const median = a + b + c - Math.max(a, b, c) - Math.min(a, b, c);
+      return Math.round(115 + median * 0.55);
     });
+    if (previousTint && tint.every((v, i) => Math.abs(v - previousTint[i]) < 5)) return;
+    profileName.style.setProperty('--scene-tint', 'rgb(' + tint.join(' ') + ')');
+    previousTint = tint;
   }
+  backgroundVideo.addEventListener('timeupdate', updateSceneTint);
+  flowerVideo.addEventListener('timeupdate', updateSceneTint);
+  backgroundVideo.addEventListener('loadstart', () => { sceneHistory.length = 0; });
 
-  function vivifyNameColor(color) {
-    const rawR = Math.max(0, Math.min(255, color.r));
-    const rawG = Math.max(0, Math.min(255, color.g));
-    const rawB = Math.max(0, Math.min(255, color.b));
-    const rawLuminance = (0.2126 * rawR + 0.7152 * rawG + 0.0722 * rawB) / 255;
-
-    if (rawLuminance <= 0.24) {
-      return { r: rawR, g: rawG, b: rawB };
-    }
-
-    let r = rawR / 255;
-    let g = rawG / 255;
-    let b = rawB / 255;
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    const delta = max - min;
-    let h = 0;
-    let s = 0;
-    let l = (max + min) / 2;
-    if (delta !== 0) {
-      s = l > 0.5 ? delta / (2 - max - min) : delta / (max + min);
-      if (max === r) h = ((g - b) / delta) % 6;
-      else if (max === g) h = (b - r) / delta + 2;
-      else h = (r - g) / delta + 4;
-      h /= 6;
-      if (h < 0) h += 1;
-    }
-
-    s = Math.min(1, s * 1.35 + 0.12);
-    l = Math.min(0.72, Math.max(0.18, l));
-
-    const hue2rgb = (p, q, t) => {
-      if (t < 0) t += 1;
-      if (t > 1) t -= 1;
-      if (t < 1 / 6) return p + (q - p) * 6 * t;
-      if (t < 1 / 2) return q;
-      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-      return p;
-    };
-
-    let nr;
-    let ng;
-    let nb;
-    if (s === 0) {
-      nr = ng = nb = l;
-    } else {
-      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-      const p = 2 * l - q;
-      nr = hue2rgb(p, q, h + 1 / 3);
-      ng = hue2rgb(p, q, h);
-      nb = hue2rgb(p, q, h - 1 / 3);
-    }
-
-    return { r: nr * 255, g: ng * 255, b: nb * 255 };
-  }
-
-  function applyReadableTextColor(color) {
-    try {
-      const red = Math.max(0, Math.min(255, Number(color && color.r) || 0));
-      const green = Math.max(0, Math.min(255, Number(color && color.g) || 0));
-      const blue = Math.max(0, Math.min(255, Number(color && color.b) || 0));
-      const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
-      const textColor = luminance > 0.55 ? '#000000' : '#ffffff';
-      document.documentElement.style.setProperty('--video-text-color', textColor);
-    } catch (e) {}
-  }
-
-  function ambientizeNameColor(color) {
-    const red = Math.max(0, Math.min(255, color.r));
-    const green = Math.max(0, Math.min(255, color.g));
-    const blue = Math.max(0, Math.min(255, color.b));
-    const average = (red + green + blue) / 3;
-    const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
-    const softness = 0.34;
-    const lightnessLift = luminance < 0.45 ? 1.12 : 0.92;
-
-    return {
-      r: (average + (red - average) * (1 - softness)) * lightnessLift,
-      g: (average + (green - average) * (1 - softness)) * lightnessLift,
-      b: (average + (blue - average) * (1 - softness)) * lightnessLift,
-    };
-  }
-
-  function setNameColorFallback(hexColor) {
-    const cleanHex = String(hexColor || '').replace('#', '');
-    const value = cleanHex.length === 3
-      ? cleanHex.split('').map((char) => char + char).join('')
-      : cleanHex;
-    const parsed = parseInt(value || '4075ca', 16);
-    const fallbackColor = {
-      r: (parsed >> 16) & 255,
-      g: (parsed >> 8) & 255,
-      b: parsed & 255,
-    };
-    rgbToCssVars(vivifyNameColor(fallbackColor));
-    applyReadableTextColor(fallbackColor);
-  }
-
-  function deriveColorFromFrame() {
-    if (!backgroundVideo || !nameColorCtx) return null;
-
-    const width = backgroundVideo.videoWidth || backgroundVideo.naturalWidth || backgroundVideo.clientWidth || 0;
-    const height = backgroundVideo.videoHeight || backgroundVideo.naturalHeight || backgroundVideo.clientHeight || 0;
-    if (!width || !height) return null;
-
-    try {
-      nameColorCtx.drawImage(backgroundVideo, 0, 0, nameColorCanvas.width, nameColorCanvas.height);
-      const pixels = nameColorCtx.getImageData(0, 0, nameColorCanvas.width, nameColorCanvas.height).data;
-
-      let bestVividness = 0;
-      let bestColor = null;
-      const step = 4; // Sample every 4th pixel for performance
-
-      for (let i = 0; i < pixels.length; i += 4 * step) {
-        const red = pixels[i];
-        const green = pixels[i + 1];
-        const blue = pixels[i + 2];
-        const alpha = pixels[i + 3] / 255;
-        
-        if (alpha <= 0.1) continue; // Skip transparent pixels
-
-        const max = Math.max(red, green, blue);
-        const min = Math.min(red, green, blue);
-        const saturation = max === 0 ? 0 : (max - min) / max;
-        const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
-        
-        // Calculate vividness (how eye-catching the color is)
-        // High saturation and medium luminance make colors more eye-catching
-        const vividness = saturation * saturation * (1 - Math.abs(luminance - 0.5) * 0.5);
-        
-        if (vividness > bestVividness) {
-          bestVividness = vividness;
-          bestColor = { r: red, g: green, b: blue };
-        }
-      }
-
-      if (!bestColor) return null;
-
-      // Boost the vivid color even more
-      const max = Math.max(bestColor.r, bestColor.g, bestColor.b);
-      const min = Math.min(bestColor.r, bestColor.g, bestColor.b);
-      const saturation = max === 0 ? 0 : (max - min) / max;
-      
-      const boost = 1.5;
-      const avg = (bestColor.r + bestColor.g + bestColor.b) / 3;
-      
-      return {
-        r: Math.min(255, Math.max(0, avg + (bestColor.r - avg) * boost)),
-        g: Math.min(255, Math.max(0, avg + (bestColor.g - avg) * boost)),
-        b: Math.min(255, Math.max(0, avg + (bestColor.b - avg) * boost)),
-      };
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function sampleNameColorFromBackground() {
-    const sampled = deriveColorFromFrame();
-    if (sampled) {
-      // Apply the dominant color directly for more visible changes
-      rgbToCssVars(vivifyNameColor(sampled));
-      applyReadableTextColor(sampled);
-    }
-  }
-
-  function stopNameColorTracking() {
-    nameColorState.active = false;
-    if (nameColorState.timerId) {
-      try { clearInterval(nameColorState.timerId); } catch (e) {}
-      nameColorState.timerId = 0;
-    }
-    if (nameColorState.videoFrameId && backgroundVideo && typeof backgroundVideo.cancelVideoFrameCallback === 'function') {
-      try { backgroundVideo.cancelVideoFrameCallback(nameColorState.videoFrameId); } catch (e) {}
-      nameColorState.videoFrameId = 0;
-    }
-  }
-
-  function startNameColorTracking() {
-    if (!backgroundVideo) return;
-    if (nameColorState.active) return;
-    stopNameColorTracking();
-    nameColorState.active = true;
-
-    const isVideo = backgroundVideo.tagName === 'VIDEO';
-    if (!isVideo) {
-      sampleNameColorFromBackground();
-      return;
-    }
-
-    const tick = () => {
-      if (!nameColorState.active) return;
-      sampleNameColorFromBackground();
-
-      if (typeof backgroundVideo.requestVideoFrameCallback === 'function') {
-        try {
-          nameColorState.videoFrameId = backgroundVideo.requestVideoFrameCallback(() => tick());
-        } catch (e) {
-          nameColorState.timerId = window.setTimeout(tick, 30);
-        }
-      } else {
-        nameColorState.timerId = window.setTimeout(tick, 30);
-      }
-    };
-
-    tick();
-  }
-
-  function refreshNameColorForCurrentBackground(primaryColor) {
-    if (!backgroundVideo) return;
-
-    if (backgroundVideo.tagName === 'VIDEO') {
-      startNameColorTracking();
-    } else {
-      stopNameColorTracking();
-      setNameColorFallback(primaryColor);
-    }
-  }
-
-  if (backgroundVideo) {
-    const syncNameColor = () => {
-      if (backgroundVideo.tagName === 'VIDEO') {
-        startNameColorTracking();
-      } else {
-        sampleNameColorFromBackground();
-      }
-    };
-
-    const stopWhenUnavailable = () => {
-      stopNameColorTracking();
-    };
-
-    ['load', 'loadeddata', 'loadedmetadata', 'canplay', 'seeked', 'playing'].forEach((eventName) => {
-      try {
-        backgroundVideo.addEventListener(eventName, syncNameColor, { passive: true });
-      } catch (e) {}
-    });
-
-    try {
-      backgroundVideo.addEventListener('timeupdate', () => {
-        if (backgroundVideo.tagName === 'VIDEO' && nameColorState.active) {
-          sampleNameColorFromBackground();
-        }
-      }, { passive: true });
-    } catch (e) {}
-
-    ['pause', 'ended', 'emptied', 'error'].forEach((eventName) => {
-      try {
-        backgroundVideo.addEventListener(eventName, stopWhenUnavailable, { passive: true });
-      } catch (e) {}
-    });
-
-    syncNameColor();
-  }
 
   
   
@@ -1288,11 +1023,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const robloxCard = document.getElementById('roblox-card');
       if (!robloxCard) return;
 
-      const robloxIconImg = document.querySelector('.footer-social-vertical img[alt="Roblox"]') ||
-                            document.querySelector('img[src="assets/roblox.png"]');
-      if (!robloxIconImg) return;
-
-      const anchor = robloxIconImg.closest('a');
+      const anchor = document.querySelector('.footer-social-vertical a[aria-label="Roblox"]');
       if (!anchor) return;
 
       try { anchor.classList.add('roblox-tooltip-anchor'); } catch (e) {}
@@ -1353,8 +1084,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   
   setTimeout(enforceCustomCursorOnInteractive, 120);
-  if (isTouchDevice) {
-    document.body.classList.add('touch-device');
+  document.body.classList.toggle('touch-device', isTouchDevice);
+  if (isTouchDevice && cursor) {
     
     document.addEventListener('touchstart', (e) => {
       const touch = e.touches[0];
@@ -1373,7 +1104,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('touchend', () => {
       cursor.style.display = 'none'; 
     });
-  } else {
+  } else if (!isTouchDevice) {
 
     if (cursor) {
       document.addEventListener('mousemove', (e) => {
@@ -1655,37 +1386,68 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
   let currentAudio = backgroundMusic;
-  let isMuted = false;
-
-  if (volumeIcon) {
-    volumeIcon.addEventListener('click', () => {
-      isMuted = !isMuted;
-      currentAudio.muted = isMuted;
-      volumeIcon.innerHTML = isMuted
-        ? `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>`
-        : `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>`;
-    });
-
-    volumeIcon.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      isMuted = !isMuted;
-      currentAudio.muted = isMuted;
-      volumeIcon.innerHTML = isMuted
-        ? `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>`
-        : `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>`;
-    });
+  const notice = document.getElementById('media-notice');
+  let noticeTimer;
+  function showMediaNotice(message) {
+    if (notice.classList.contains('visible') && notice.textContent === message) return;
+    clearTimeout(noticeTimer);
+    notice.textContent = message;
+    notice.classList.add('visible');
+    noticeTimer = setTimeout(() => notice.classList.remove('visible'), 3200);
   }
 
-  if (volumeSlider) {
-    volumeSlider.addEventListener('input', () => {
-      currentAudio.volume = volumeSlider.value;
-      isMuted = false;
-      currentAudio.muted = false;
-      if (volumeIcon) {
-        volumeIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>`;
+  function hasSoftwareRenderer() {
+    let gl;
+    try {
+      gl = document.createElement('canvas').getContext('webgl', { antialias: false });
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      if (!info) return false;
+      const renderer = gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
+      return /swiftshader|llvmpipe|softpipe|swrast|microsoft basic render driver|software rasterizer/i.test(renderer);
+    } catch {
+      return false;
+    } finally {
+      try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+    }
+  }
+  if (hasSoftwareRenderer()) showMediaNotice('Renderizado por software');
+
+  let fadeFrame = 0;
+  let previousTime = 0;
+  let reducedThisLoop = false;
+  function stopVolumeFade() {
+    cancelAnimationFrame(fadeFrame);
+  }
+  function fadeVolume(target, duration, announce = false) {
+    stopVolumeFade();
+    if (backgroundVideo.dataset.manualAudio || backgroundVideo.dataset.special) return;
+    const start = backgroundVideo.volume;
+    const started = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - started) / duration);
+      backgroundVideo.volume = start + (target - start) * t * t * (3 - 2 * t);
+      if (t < 1) fadeFrame = requestAnimationFrame(step);
+      else if (announce && !backgroundVideo.muted && backgroundVideo.volume < start - 0.005) {
+        showMediaNotice('Volumen reducido');
       }
-    });
+    }
+    fadeFrame = requestAnimationFrame(step);
   }
+  document.addEventListener('profileopen', () => fadeVolume(0.22, 1800), { once: true });
+  backgroundVideo.addEventListener('loadstart', () => {
+    stopVolumeFade();
+    previousTime = 0;
+    reducedThisLoop = false;
+  });
+  backgroundVideo.addEventListener('timeupdate', () => {
+    const time = backgroundVideo.currentTime;
+    const wrapped = time < backgroundVideo.duration * 0.2 && previousTime > backgroundVideo.duration * 0.8;
+    previousTime = time;
+    if (!wrapped || reducedThisLoop || !backgroundVideo.loop || backgroundVideo.muted ||
+        backgroundVideo.paused || backgroundVideo.volume <= 0.035) return;
+    reducedThisLoop = true;
+    fadeVolume(0.03, 1200, true);
+  });
 
   if (transparencySlider) {
     transparencySlider.addEventListener('input', () => {
@@ -1989,24 +1751,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       
-      try {
-        const tryPlayOnGesture = () => {
-          try {
-            // if suspension is explicitly requested, don't resume the background
-            try { if (window.__suspendBgAutoResume === true) return; } catch (e) {}
-            const bg = document.getElementById('background');
-            if (!bg || bg.tagName !== 'VIDEO') return;
-            const isIOS = /iP(ad|hone|od)/.test(navigator.userAgent) ||
-              (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-if (window.__bgSequenceManaged && !isIOS && bg.muted) {
-               try { bg.muted = false; } catch (e) {}
-             }
-             try { if (bg.paused) bg.play().catch(()=>{}); } catch (e) {}
-          } catch (e) {}
-        };
-        window.addEventListener('pointerdown', tryPlayOnGesture, { passive: true });
-        window.addEventListener('keydown', tryPlayOnGesture, { passive: true });
-      } catch (e) {}
 
       
       function attachVideoOneShot(videoEl) {
@@ -2101,75 +1845,184 @@ if (window.__bgSequenceManaged && !isIOS && bg.muted) {
     })();
 
 
-  let bgTransitionLock = false;
+  const flower = document.getElementById('rapunzel-flower');
+  const backgroundOverlay = document.getElementById('bg-transition-overlay');
+  let specialRun = null;
+  let cycleAnimation;
   function getCurrentBackgroundSrc() {
-    try {
-      const src = backgroundVideo.currentSrc || backgroundVideo.src || backgroundVideo.getAttribute('src');
-      if (src) return src;
-    } catch (e) {}
-    return buildBackgroundSrc(BG_MIN);
+    return backgroundVideo.src || buildBackgroundSrc(BG_MIN);
   }
 
   function cycleBackgroundVideo() {
-    if (bgTransitionLock || !backgroundVideo) return;
+    if (specialRun) return;
+    const next = pickNextBackgroundSrc();
+    backgroundVideo.dataset.bgIndex = String(getLastBackgroundIndex());
+    updateBgIndexDisplay();
+    backgroundVideo.src = next;
+    if (!backgroundVideo.dataset.manualAudio) backgroundVideo.volume = 0.22;
+    backgroundVideo.play().catch(() => {});
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cycleAnimation?.cancel();
+      cycleAnimation = backgroundOverlay.animate(
+        [{ opacity: 0.75 }, { opacity: 0 }], { duration: 580, easing: 'ease-out' }
+      );
+    }
+  }
 
-    const overlay = document.getElementById('bg-transition-overlay');
-    if (!overlay) return;
+  function setVideoVolume(video, value) {
+    try { video.volume = value; } catch {}
+  }
 
-    bgTransitionLock = true;
-    const nextSrc = pickNextBackgroundSrc();
-    const fadeIn = 0.48;
-    const fadeOut = 0.58;
-
-    gsap.to(overlay, {
-      opacity: 1,
-      duration: fadeIn,
-      ease: 'power2.in',
-      onComplete: () => {
-                    document.body.classList.add('home-theme');
-         if (hackerOverlay) hackerOverlay.classList.add('hidden');
-         if (snowOverlay) snowOverlay.classList.add('hidden');
-         if (resultsButtonContainer) resultsButtonContainer.classList.add('hidden');
-         if (skillsBlock) skillsBlock.classList.add('hidden');
-         if (resultsHint) resultsHint.classList.add('hidden');
-         if (profileBlock) profileBlock.classList.remove('hidden');
-
-        let finished = false;
-        const finishTransition = () => {
-          if (finished) return;
-          finished = true;
-          backgroundVideo.removeEventListener('loadeddata', finishTransition);
-          backgroundVideo.removeEventListener('canplay', finishTransition);
-          try {
-            if (typeof window.resetBackgroundVolumeLoopRule === 'function') {
-              window.resetBackgroundVolumeLoopRule();
-            }
-          } catch (e) {}
-          backgroundVideo.play().catch(() => {});
-          refreshNameColorForCurrentBackground('#00CED1');
-          gsap.to(overlay, {
-            opacity: 0,
-            duration: fadeOut,
-            ease: 'power2.out',
-            onComplete: () => { bgTransitionLock = false; }
-          });
+  function playReady(video, run) {
+    // Call play on the original tap, and wait for an advancing frame before fading.
+    const play = video.play().catch(error => {
+      if (run !== specialRun || error.name !== 'NotAllowedError' || video.muted) throw error;
+      video.muted = true;
+      if (video === backgroundVideo) run.backgroundMutedFallback = true;
+      return video.play();
+    });
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Video not ready')), 5000);
+    });
+    return Promise.race([play, timeout]).finally(() => clearTimeout(timer)).then(() => new Promise((resolve, reject) => {
+      let frameCallback, deadline;
+      const started = video.currentTime;
+      const progress = () => !video.paused && video.readyState >= 2 && video.currentTime > started;
+      const done = (ok) => {
+        clearTimeout(deadline);
+        if (frameCallback != null) video.cancelVideoFrameCallback?.(frameCallback);
+        if (ok) resolve(); else reject(new Error('Video did not advance'));
+      };
+      deadline = setTimeout(() => done(progress()), 520);
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        const onFrame = () => {
+          if (progress()) done(true);
+          else frameCallback = video.requestVideoFrameCallback(onFrame);
         };
-
-        backgroundVideo.addEventListener('loadeddata', finishTransition, { once: true });
-        backgroundVideo.addEventListener('canplay', finishTransition, { once: true });
-        backgroundVideo.src = nextSrc;
-        try {
-          const match = nextSrc.match(/background(\d+)/);
-          if (match) {
-            backgroundVideo.dataset.bgIndex = match[1];
-            updateBgIndexDisplay();
-          }
-        } catch (e) {}
-        backgroundVideo.load();
-        setTimeout(finishTransition, 1800);
+        frameCallback = video.requestVideoFrameCallback(onFrame);
+      } else {
+        video.addEventListener('timeupdate', () => { if (progress()) done(true); }, { once: true });
       }
+    }));
+  }
+
+  function positionFlowerMix(run, amount) {
+    run.mix = amount;
+    flowerVideo.style.opacity = String(amount);
+    if (amount >= .5) flowerVideo.dataset.foreground = '1';
+    else delete flowerVideo.dataset.foreground;
+    if (run.canSetVolume) {
+      setVideoVolume(backgroundVideo, run.volume * (1 - amount));
+      setVideoVolume(flowerVideo, run.volume * amount);
+    }
+  }
+
+  function blendFlower(run, target) {
+    run.cancelBlend?.();
+    const from = run.mix;
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 540;
+    if (!duration || from === target) {
+      positionFlowerMix(run, target);
+      return Promise.resolve(true);
+    }
+    return new Promise(resolve => {
+      const start = performance.now();
+      let frame, deadline;
+      const finish = completed => {
+        cancelAnimationFrame(frame);
+        clearTimeout(deadline);
+        run.cancelBlend = null;
+        if (completed) positionFlowerMix(run, target);
+        resolve(completed);
+      };
+      const tick = now => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = t * t * (3 - 2 * t);
+        positionFlowerMix(run, from + (target - from) * eased);
+        if (t >= 1) finish(true);
+        else frame = requestAnimationFrame(tick);
+      };
+      run.cancelBlend = () => finish(false);
+      frame = requestAnimationFrame(tick);
+      deadline = setTimeout(() => finish(true), duration + 80);
     });
   }
+
+  function resetFlower(run) {
+    if (specialRun !== run) return;
+    specialRun = null;
+    run.cancelBlend?.();
+    positionFlowerMix(run, 0);
+    flowerVideo.pause();
+    flowerVideo.removeAttribute('src');
+    flowerVideo.load();
+    setVideoVolume(backgroundVideo, run.volume);
+    backgroundVideo.muted = run.muted || run.backgroundMutedFallback;
+    delete backgroundVideo.dataset.special;
+    flower.disabled = bgCycleButton.disabled = false;
+  }
+
+  async function finishFlower(run) {
+    if (!run || run !== specialRun || run.phase === 'returning') return;
+    if (run.phase === 'loading') {
+      resetFlower(run);
+      return;
+    }
+
+    run.phase = 'returning';
+    run.cancelBlend?.();
+    // Resume the same element at its existing time while Rapunzel is still on top.
+    if (!run.canSetVolume && !run.muted) backgroundVideo.muted = true;
+    try {
+      await playReady(backgroundVideo, run);
+    } catch { /* Let the normal background retry if resuming failed. */ }
+    if (!run.canSetVolume && !run.muted) {
+      flowerVideo.muted = true;
+      backgroundVideo.muted = false;
+    }
+    await blendFlower(run, 0);
+    resetFlower(run);
+    if (backgroundVideo.paused) backgroundVideo.play().catch(() => {});
+  }
+
+  flower.addEventListener('click', async () => {
+    if (specialRun) return;
+    const run = {
+      phase: 'loading', mix: 0, volume: backgroundVideo.volume, muted: backgroundVideo.muted,
+      backgroundMutedFallback: false
+    };
+    specialRun = run;
+    flower.disabled = bgCycleButton.disabled = true;
+    stopVolumeFade();
+    cycleAnimation?.cancel();
+    backgroundVideo.dataset.special = 'rapunzel';
+    setVideoVolume(flowerVideo, 0);
+    run.canSetVolume = flowerVideo.volume === 0;
+    flowerVideo.muted = run.muted;
+    flowerVideo.src = 'assets/rapunzel.mp4';
+    try {
+      await playReady(flowerVideo, run);
+      if (specialRun !== run || run.phase !== 'loading') return;
+      run.phase = 'entering';
+      if (!run.canSetVolume && !flowerVideo.muted) backgroundVideo.muted = true;
+      if (await blendFlower(run, 1) && run.phase === 'entering') {
+        backgroundVideo.pause();
+        run.phase = 'playing';
+      }
+    } catch {
+      finishFlower(run);
+    }
+  });
+  flowerVideo.addEventListener('timeupdate', () => {
+    const run = specialRun;
+    // Begin the return while the end of the clip is still moving.
+    if (run?.phase === 'playing' &&
+        (flowerVideo.duration - flowerVideo.currentTime) / flowerVideo.playbackRate < .78) finishFlower(run);
+  });
+  flowerVideo.addEventListener('ended', () => finishFlower(specialRun));
+  flowerVideo.addEventListener('error', () => finishFlower(specialRun));
+
 
   function switchTheme(videoSrc, audio, themeClass, overlay = null, overlayOverProfile = false) {
     let primaryColor = '#00CED1';
@@ -2192,7 +2045,6 @@ if (window.__bgSequenceManaged && !isIOS && bg.muted) {
       document.body.style.setProperty('--accent-g', String(accent.g));
       document.body.style.setProperty('--accent-b', String(accent.b));
     } catch (e) {}
-    refreshNameColorForCurrentBackground(primaryColor);
 
     gsap.to(backgroundVideo, {
       opacity: 0,
@@ -2206,8 +2058,8 @@ if (window.__bgSequenceManaged && !isIOS && bg.muted) {
           currentAudio.currentTime = 0;
         }
         currentAudio = audio;
-        currentAudio.volume = volumeSlider.value;
-        currentAudio.muted = isMuted;
+        currentAudio.volume = backgroundVideo.volume;
+        currentAudio.muted = backgroundVideo.muted;
         currentAudio.play().catch(err => console.error("Failed to play theme music:", err));
 
                             document.body.classList.add('home-theme');
@@ -2237,15 +2089,7 @@ if (window.__bgSequenceManaged && !isIOS && bg.muted) {
     });
   }
 
-  if (bgCycleButton) {
-    bgCycleButton.addEventListener('click', () => {
-      cycleBackgroundVideo();
-    });
-    bgCycleButton.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      cycleBackgroundVideo();
-    });
-  }
+  bgCycleButton.addEventListener('click', cycleBackgroundVideo);
 
 
  
@@ -2583,726 +2427,102 @@ function restoreHandleInnerInline() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const LANYARD_WS = 'wss://apifracapi.koyeb.app/socket';
-  const USER_ID = '344060291543334914';
-  const container = document.querySelector('.social-icon-container[aria-label="Discord"]');
-  const globalHandle = document.getElementById('discord-handle-global');
-  if (!container || !globalHandle) return;
-  
-  try { showDiscordLoading(); } catch(e) {}
-
-  const handleStatusTextEl = globalHandle.querySelector('.handle-status-text');
-  const avatarImg = globalHandle.querySelector('.handle-avatar');
-  const nameEl = globalHandle.querySelector('.handle-name');
-  const activityEl = globalHandle.querySelector('.handle-activity');
-  const statusDot = globalHandle.querySelector('.handle-status');
-
-  let ws;
-  let heartbeatIntervalId = null;
-
-  function connect() {
-    ws = new WebSocket(LANYARD_WS);
-    ws.addEventListener('open', () => {
-      console.log('Lanyard WS connected');
-    });
-
-    ws.addEventListener('message', (ev) => {
-      try {
-        const payload = JSON.parse(ev.data);
-
-        
-        if ((payload.op === 2 && payload.d && payload.d.heartbeat_interval) || (payload.d && payload.d.heartbeat_interval)) {
-          const interval = payload.d.heartbeat_interval;
-          if (heartbeatIntervalId) clearInterval(heartbeatIntervalId);
-          heartbeatIntervalId = setInterval(() => {
-            if (ws && ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ op: 3 }));
-            }
-          }, interval);
-
-          
-          if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ op: 2, d: { subscribe_to_id: USER_ID } }));
-          }
-          return;
-        }
-
-        
-        if (payload.op === 0 && payload.t) {
-          
-          const d = payload.d || {};
-          const presence = d.presence || d;
-          try { console.debug('Lanyard presence object (spotify):', presence.spotify); } catch(e) {}
-
-          
-          const discordUser = presence.discord_user || d.discord_user || {};
-          const uid = discordUser.id || USER_ID;
-          const avatarHash = discordUser.avatar;
-          if (avatarHash && avatarImg) {
-            const isAnimated = avatarHash.startsWith('a_');
-            const ext = isAnimated ? 'gif' : 'png';
-            avatarImg.src = `https://cdn.discordapp.com/avatars/${uid}/${avatarHash}.${ext}?size=128`;
-          }
-
-          
-          if (discordUser && discordUser.global_name && nameEl) {
-            try {
-              const activitiesForName = filterIgnoredActivities(presence.activities || d.activities || []);
-              const customActivity = activitiesForName.find(a => (a && (a.type === 4 || String(a.name).toLowerCase() === 'custom status')) && (a.state || a.details));
-              if (customActivity) {
-                const cs = String(customActivity.state || customActivity.details || '').replace(/"/g, '');
-                nameEl.innerHTML = escapeHtml(discordUser.global_name) + ' <span class="custom-status-quote">"' + escapeHtml(cs) + '"</span>';
-              } else {
-                nameEl.innerHTML = escapeHtml(discordUser.global_name);
-              }
-            } catch (e) {
-              try { nameEl.innerHTML = escapeHtml(discordUser.global_name); } catch(_) { nameEl.textContent = discordUser.global_name; }
-            }
-          }
-
-          const status = resolveStatusFromDesktop(presence, d);
-          if (statusDot) {
-            statusDot.classList.remove('online','idle','dnd','offline');
-            statusDot.classList.add(status || 'offline');
-          }
-          try {
-            if (handleStatusTextEl) {
-              handleStatusTextEl.textContent = '';
-              handleStatusTextEl.style.display = 'none';
-            }
-          } catch(e) {}
-          let activities = (presence.activities || d.activities || []).filter(a => a && a.type !== 4);
-          activities = filterIgnoredActivities(activities);
-          let activity = activities.find(a => a.type === 0 && a.name) || activities.find(a => a.name) || null;
-
-          let activityDisplay = '';
-          try {
-            if (activity && activity.name && String(activity.name).toLowerCase() !== 'spotify') {
-              activityDisplay = activity.state ? `${activity.name} — ${activity.state}` : activity.name;
-            }
-          } catch (e) { activityDisplay = ''; }
-
-          let spotifySong = '';
-          let spotifyArtist = '';
-          try {
-            const listening = isListeningToSpotify(presence);
-            if (listening && presence && presence.spotify && presence.spotify.song) spotifySong = cleanSpotifySongDisplay(presence.spotify.song);
-            else if (listening && activity && String(activity.name).toLowerCase() === 'spotify' && activity.details) spotifySong = cleanSpotifySongDisplay(activity.details);
-
-            if (listening && presence && presence.spotify && presence.spotify.artist) spotifyArtist = String(presence.spotify.artist || '').trim();
-            else if (listening && activity && String(activity.name).toLowerCase() === 'spotify' && activity.state) spotifyArtist = String(activity.state || '').trim();
-          } catch (e) { spotifySong = ''; }
-
-          let _swap = { active: false, card: null };
-          try {
-            const listening = isListeningToSpotify(presence);
-            const hasSong = !!(listening && spotifySong && String(spotifySong).trim().length);
-            const art = (presence && presence.spotify) ? presence.spotify.album_art_url : null;
-            const key = hasSong ? _buildSpotifyTransitionKey(presence, spotifySong, spotifyArtist, art) : '';
-            _swap = _beginSpotifySwapIfChanged(globalHandle, key);
-
-            if (listening && art) updateInlineAlbum(art);
-            else updateInlineAlbum(null);
-
-            setHandleMusicState(!!(listening && spotifySong && String(spotifySong).trim().length));
-          } catch (e) {}
-
-          try {
-            if (activityEl) {
-              const combined = renderActivity(activityDisplay, spotifySong, spotifyArtist);
-              if (!combined || combined.length === 0) activityEl.textContent = '';
-              else activityEl.innerHTML = combined;
-            }
-          } catch (e) { try { activityEl.textContent = activityDisplay || ''; } catch(_){} }
-
-          try { if (_swap && _swap.active) _endSpotifySwap(_swap.card || globalHandle); } catch(e) {}
-          try {
-            if (status === 'offline') {
-              if (!_lastOfflineAt) {
-                _lastOfflineAt = Date.now();
-                try { localStorage.setItem('lastOfflineAt', String(_lastOfflineAt)); } catch(e) {}
-              }
-              startOfflineTicker(activityEl);
-            } else {
-              if (_offlineTickerId) stopOfflineTicker(activityEl);
-            }
-          } catch (e) {}
-          _discordHasEverLoaded = true;
-          try { hideDiscordLoading(); } catch(e) {}
-        }
-      } catch (err) {
-        console.error('Lanyard WS message parse error', err);
-      }
-    });
-
-    ws.addEventListener('close', () => {
-      console.log('Lanyard WS closed, reconnecting in 5s');
-      if (heartbeatIntervalId) { clearInterval(heartbeatIntervalId); heartbeatIntervalId = null; }
-      setTimeout(connect, 5000);
-    });
-    ws.addEventListener('error', (e) => {
-      console.error('Lanyard WS error', e);
-      try { ws.close(); } catch(e){}
-    });
-  }
-
-  connect();
-});
-
-(function startRailwayPoll(){
   const STATUS_API = 'https://apifracapi.koyeb.app/';
-  const statusDot = document.querySelector('.handle-status');
-  if (!statusDot) return;
+  const card = document.getElementById('discord-handle-global');
+  if (!card) return;
 
-  let _railwayInitialized = false;
-  let _railwayLoadingTimer = null;
-  const _railwayLoadingDelay = 800; // ms before showing loader
+  const avatar = card.querySelector('.handle-avatar');
+  const name = card.querySelector('.handle-name');
+  const activity = card.querySelector('.handle-activity');
+  const status = card.querySelector('.handle-status');
+  const album = card.querySelector('.handle-album-art');
+  const fallbackAvatar = 'assets/profile.jpg';
+  const fallbackAlbum = 'assets/spotify.png';
+  const refreshMs = 10000;
+  let loading = false;
 
-  let _pollInFlight = false;
-  let _pollTimerId = null;
-  let _pollDelayMs = 1000; // target: poll API once per second
-  let _lastFingerprint = '';
-  let _etag = '';
-  let _lastModified = '';
+  if (avatar) {
+    avatar.src = fallbackAvatar;
+    avatar.onerror = () => { avatar.onerror = null; avatar.src = fallbackAvatar; };
+  }
+  if (album) album.onerror = () => { album.onerror = null; album.src = fallbackAlbum; };
 
-  function _computePresenceFingerprint(data) {
-    try {
-      const u = data && data.discord_user ? data.discord_user : {};
-      const acts = Array.isArray(data && data.activities) ? data.activities : [];
-      const spotify = data && data.spotify ? data.spotify : null;
-      const roblox = data && (data.roblox || data.roblox_user || data.robloxProfile) ? (data.roblox || data.roblox_user || data.robloxProfile) : null;
+  function setImage(image, url, fallback) {
+    if (!image || !url || image.dataset.source === url) return;
+    image.dataset.source = url;
+    image.onerror = () => {
+      image.onerror = null;
+      image.src = fallback;
+    };
+    image.src = url;
+  }
 
-      const actBits = acts
-        .filter(a => a)
-        .map(a => {
-          const name = String(a.name || '');
-          const type = String(a.type ?? '');
-          const state = String(a.state || '');
-          const details = String(a.details || '');
-          const appId = String((a.applicationId || a.application_id || (a.application && a.application.id) || '')).trim();
-          return [type, name, state, details, appId].join('~');
-        })
-        .join('|');
+  function renderPresence(data) {
+    const user = data.discord_user || {};
+    const avatarUrl = user.avatar_url || (user.id && user.avatar
+      ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${String(user.avatar).startsWith('a_') ? 'gif' : 'png'}?size=128`
+      : '');
+    if (avatarUrl) setImage(avatar, avatarUrl, fallbackAvatar);
+    if (name && (user.global_name || user.username)) name.textContent = user.global_name || user.username;
 
-      const spotifyBits = spotify
-        ? [String(spotify.song || ''), String(spotify.album_art_url || ''), String(spotify.artist || ''), String(spotify.track_id || '')].join('~')
-        : '';
-
-      const robloxBits = roblox
-        ? [
-            String(roblox.username || roblox.name || ''),
-            String(roblox.display_name || roblox.displayName || ''),
-            String(roblox.avatar_url || roblox.avatar || roblox.avatarUrl || ''),
-            String(roblox.friends_count ?? roblox.friends ?? roblox.friendCount ?? ''),
-            String(roblox.link || ''),
-            String(roblox.bio || '')
-          ].join('~')
-        : '';
-
-      return [
-        String(data && (data.discord_status || data.status) || ''),
-        String(data && data.last_seen_timestamp || ''),
-        String(u.id || ''),
-        String(u.username || ''),
-        String(u.global_name || ''),
-        String(u.avatar || ''),
-        String(u.avatar_url || ''),
-        String(u.avatar_decoration_url || ''),
-        actBits,
-        spotifyBits,
-        robloxBits
-      ].join('||');
-    } catch (e) {
-      return '';
+    const resolved = resolveStatusFromDesktop(data, data) || 'offline';
+    if (status) {
+      status.classList.remove('online', 'idle', 'dnd', 'offline');
+      status.classList.add(resolved);
     }
-  }
 
-  function _getDesiredPollDelayMs() {
-    return 1000;
-  }
+    const activities = filterIgnoredActivities(data.activities || []).filter(item => item && item.type !== 4);
+    const game = activities.find(item => item.type === 0 && item.name);
+    const spotifyActivity = activities.find(item => String(item.name || '').toLowerCase() === 'spotify');
+    const listening = isListeningToSpotify(data);
+    const song = listening && data.spotify?.song
+      ? cleanSpotifySongDisplay(data.spotify.song)
+      : (spotifyActivity?.details ? cleanSpotifySongDisplay(spotifyActivity.details) : '');
+    const artist = listening && data.spotify?.artist
+      ? String(data.spotify.artist).trim()
+      : (spotifyActivity?.state ? String(spotifyActivity.state).trim() : '');
+    const line = song
+      ? (artist ? `${song} — ${artist}` : song)
+      : (game ? (game.state ? `${game.name} — ${game.state}` : game.name) : '');
+    if (activity) activity.textContent = line;
+    card.classList.toggle('is-idle', !line.trim() && !(listening && data.spotify?.album_art_url));
 
-  function _scheduleNextPoll(nextDelayMs) {
-    try {
-      if (_pollTimerId) clearTimeout(_pollTimerId);
-      const d = Math.max(600, Math.min(30000, Number(nextDelayMs) || 1000));
-      _pollTimerId = setTimeout(() => {
-        try { checkRailway(); } catch(e) {}
-      }, d);
-    } catch (e) {}
-  }
-
-  async function _fetchWithTimeout(url, options, timeoutMs) {
-    const controller = new AbortController();
-    const t = setTimeout(() => { try { controller.abort(); } catch(e) {} }, Math.max(400, timeoutMs || 4000));
-    try {
-      const res = await fetch(url, { ...(options || {}), signal: controller.signal });
-      clearTimeout(t);
-      return res;
-    } catch (e) {
-      clearTimeout(t);
-      throw e;
+    const artUrl = listening ? data.spotify?.album_art_url : '';
+    if (artUrl) {
+      setImage(album, artUrl, fallbackAlbum);
+      if (album) album.style.display = '';
+      setHandleMusicState(true);
+    } else {
+      if (album) { album.removeAttribute('data-source'); album.style.display = 'none'; }
+      setHandleMusicState(false);
     }
+
+    _discordHasEverLoaded = true;
+    try { hideDiscordLoading(); } catch (e) {}
   }
 
-  async function checkRailway() {
-    if (_pollInFlight) return;
-    _pollInFlight = true;
-    let _swap = { active: false, card: null };
+  async function refreshPresence() {
+    if (loading || document.hidden) return;
+    loading = true;
     try {
-      if (_railwayLoadingTimer) { clearTimeout(_railwayLoadingTimer); _railwayLoadingTimer = null; }
-      if (!_discordHasEverLoaded) {
-        _railwayLoadingTimer = setTimeout(() => { try { showDiscordLoading(); } catch(e){} }, _railwayLoadingDelay);
-      }
-
-      let res;
-      try {
-        const headers = {};
-        if (_etag) headers['If-None-Match'] = _etag;
-        if (_lastModified) headers['If-Modified-Since'] = _lastModified;
-        res = await _fetchWithTimeout(
-          STATUS_API,
-          {
-            cache: 'no-store',
-            headers
-          },
-          4500
-        );
-      } catch (fetchErr) {
-        if (_railwayLoadingTimer) { clearTimeout(_railwayLoadingTimer); _railwayLoadingTimer = null; }
-        if (!_discordHasEverLoaded) { try { showDiscordLoading(); } catch(e){} }
-        _pollDelayMs = Math.min(30000, Math.max(_getDesiredPollDelayMs(), Math.floor(_pollDelayMs * 1.7)));
-        return;
-      }
-
-      if (_railwayLoadingTimer) { clearTimeout(_railwayLoadingTimer); _railwayLoadingTimer = null; }
-
-      if (res.status === 304) {
-        _pollDelayMs = _getDesiredPollDelayMs();
-        return;
-      }
-
-      if (!res.ok) {
-        if (!_discordHasEverLoaded) { try { showDiscordLoading(); } catch(e) {} }
-        _pollDelayMs = Math.min(30000, Math.max(_getDesiredPollDelayMs(), Math.floor(_pollDelayMs * 1.3)));
-        return;
-      }
-
-      try {
-        const et = res.headers && res.headers.get ? res.headers.get('ETag') : null;
-        if (et) _etag = et;
-        const lm = res.headers && res.headers.get ? res.headers.get('Last-Modified') : null;
-        if (lm) _lastModified = lm;
-      } catch (e) {}
-
-      const json = await res.json();
-      let data = null;
-      if (json && typeof json === 'object') {
-        data = (json.data && typeof json.data === 'object') ? json.data : json;
-      }
-      data = normalizePresencePayload(data);
-      if (!data) { if (!_discordHasEverLoaded) { try { showDiscordLoading(); } catch(e) {} } ; return; }
-
-      try {
-        const handleCard = document.getElementById('discord-handle-global') || document.querySelector('.discord-handle');
-        const listening = isListeningToSpotify(data);
-        const song = listening && data.spotify && data.spotify.song ? cleanSpotifySongDisplay(data.spotify.song) : '';
-        const artist = listening && data.spotify && data.spotify.artist ? String(data.spotify.artist || '').trim() : '';
-        const art = (listening && data.spotify) ? data.spotify.album_art_url : null;
-        const hasSong = !!(song && String(song).trim().length);
-        const key = hasSong ? _buildSpotifyTransitionKey(data, song, artist, art) : '';
-        _swap = _beginSpotifySwapIfChanged(handleCard, key);
-      } catch (e) {}
-
-      try {
-        const fp = _computePresenceFingerprint(data);
-        if (fp && _lastFingerprint && fp === _lastFingerprint) {
-          _pollDelayMs = _getDesiredPollDelayMs();
-          return;
-        }
-        if (fp) _lastFingerprint = fp;
-      } catch (e) {}
-
-      try {
-        const robloxCard = document.getElementById('roblox-card');
-        if (robloxCard && data) {
-          const rAvatar = robloxCard.querySelector('.roblox-avatar');
-          const rName = robloxCard.querySelector('.roblox-name');
-          const rStats = robloxCard.querySelector('.roblox-stats');
-
-          const robloxPayload = data.roblox || data.roblox_user || data.robloxProfile || null;
-
-          if (robloxPayload) {
-            const robloxAvatarUrl = robloxPayload.avatar_url || robloxPayload.avatar || robloxPayload.avatarUrl || null;
-            if (robloxAvatarUrl && rAvatar) {
-              try {
-                const img = new Image();
-                img.onload = () => { try { rAvatar.src = robloxAvatarUrl; rAvatar.style.display = ''; } catch(_){} };
-                img.onerror = () => {  };
-                img.src = robloxAvatarUrl;
-              } catch(e){}
-            }
-
-            const robloxName = robloxPayload.username || robloxPayload.name || robloxPayload.displayName || robloxPayload.display_name || null;
-            if (robloxName && rName) {
-              try { rName.textContent = robloxName; } catch(e){}
-            }
-
-            const friends = (robloxPayload.friends_count ?? robloxPayload.friends ?? robloxPayload.friendCount);
-            if (typeof friends !== 'undefined' && friends !== null && rStats) {
-              try { rStats.textContent = `${friends} Amigos`; } catch(e){}
-            }
-          }
-        }
-      } catch (e) { console.warn('Roblox card update error', e); }
-
-      try {
-        const avatarImg = document.querySelector('.handle-avatar');
-        const apiAvatar = data.discord_user && data.discord_user.avatar_url ? data.discord_user.avatar_url : null;
-        if (apiAvatar && avatarImg) {
-          if (avatarImg.src !== apiAvatar) {
-            avatarImg.src = apiAvatar;
-          }
-        }
-        try {
-          const existing = document.querySelector('.handle-album-art');
-          if (isListeningToSpotify(data) && data.spotify && data.spotify.album_art_url) {
-            let album = existing;
-            const handleCard = document.getElementById('discord-handle-global') || document.querySelector('.discord-handle');
-            if (!album) {
-              album = document.createElement('img');
-              album.className = 'handle-album-art';
-              if (handleCard) handleCard.appendChild(album);
-              else if (activityEl && activityEl.parentElement) activityEl.parentElement.appendChild(album);
-            }
-            try {
-              const newUrl = data.spotify.album_art_url;
-              console.debug('Setting album art (card):', newUrl);
-              try { updateInlineAlbum(newUrl); } catch(e) {}
-              try { setHandleMusicState(true); } catch(e) {}
-              const srcToSet = newUrl + '?_=' + Date.now();
-              album.src = srcToSet;
-            } catch(e) { try { album.src = data.spotify.album_art_url; } catch(_){} }
-            album.alt = 'Album art';
-            album.style.display = '';
-            album.dataset.generated = 'true';
-            album.classList.remove('inline');
-            album.onerror = function() {
-              try {
-                this.onerror = null;
-                const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">'
-                              + '<rect fill="#1DB954" width="24" height="24" rx="4"/>'
-                              + '<path fill="#fff" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>'
-                              + '</svg>';
-                          + '<rect fill="#1DB954" width="24" height="24" rx="4"/>'
-                          + '<path fill="#fff" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>'
-                          + '</svg>';
-                this.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-                this.style.display = '';
-              } catch(e) { try { this.style.display = 'none'; } catch(_){} }
-            };
-          } else {
-            
-            if (existing) {
-              try { existing.src = ''; existing.style.display = 'none'; existing.dataset.generated = 'false'; } catch(e){}
-            }
-            try { updateInlineAlbum(null); } catch(e) {}
-            try { setHandleMusicState(false); } catch(e) {}
-          }
-        } catch (e) { }
-        
-        try { console.debug('Railway response discord_user:', data.discord_user); } catch(e) {}
-        
-        try {
-          const nameEl = document.querySelector('.handle-name');
-          if (nameEl && data.discord_user) {
-            try {
-              const display = chooseDisplayName(data.discord_user);
-              let csVal = null;
-              try {
-                const activities = filterIgnoredActivities(data.activities || []);
-                const customActivity = activities.find(a => (a && (a.type === 4 || String(a.name).toLowerCase() === 'custom status')) && (a.state || a.details));
-                if (customActivity) csVal = String(customActivity.state || customActivity.details || '').replace(/"/g, '');
-              } catch(e) { csVal = null; }
-              if (csVal) nameEl.innerHTML = escapeHtml(display) + ' <span class="custom-status-quote">"' + escapeHtml(csVal) + '"</span>';
-              else if (display && display.length) nameEl.innerHTML = escapeHtml(display);
-            } catch(e) { try { const display = chooseDisplayName(data.discord_user); if (display && display.length) nameEl.textContent = display; } catch(_){} }
-          }
-        } catch(e) {}
-        try {
-          const decoUrl = data.discord_user && data.discord_user.avatar_decoration_url ? data.discord_user.avatar_decoration_url : null;
-          const avatarWrap = document.querySelector('.handle-avatar-wrap');
-          if (decoUrl && avatarWrap) {
-            let deco = avatarWrap.querySelector('.handle-avatar-decoration');
-            if (!deco) {
-              deco = document.createElement('img');
-              deco.className = 'handle-avatar-decoration';
-              avatarWrap.insertBefore(deco, avatarWrap.firstChild);
-            }
-            if (deco.dataset.decorationSrc !== decoUrl) {
-              deco.src = decoUrl;
-              deco.dataset.decorationSrc = decoUrl;
-            }
-            deco.alt = 'Avatar decoration';
-            deco.onerror = function() { try { this.remove(); } catch(e){} };
-          } else if (avatarWrap) {
-            const existing = avatarWrap.querySelector('.handle-avatar-decoration');
-            if (existing) try { existing.remove(); } catch(e){}
-          }
-        } catch (e) { }
-      } catch (e) { }
-
-      try {
-        const activityEl = document.querySelector('.handle-activity');
-        const nameEl = document.querySelector('.handle-name');
-
-          if (data.activities && data.activities.length > 0) {
-          let activitiesArr = (data.activities || []).filter(a => a && a.type !== 4);
-          activitiesArr = filterIgnoredActivities(activitiesArr);
-          const chosen = pickBestNonSpotifyActivity(activitiesArr);
-          let activityDisplay = '';
-          try {
-            if (chosen && chosen.name && String(chosen.name).toLowerCase() !== 'spotify') {
-              activityDisplay = chosen.state ? `${chosen.name} — ${chosen.state}` : chosen.name;
-            }
-          } catch(e) { activityDisplay = ''; }
-
-          let spotifySong = '';
-          let spotifyArtist = '';
-          try {
-            const listening = isListeningToSpotify(data);
-            if (listening && data.spotify && data.spotify.song) spotifySong = cleanSpotifySongDisplay(data.spotify.song);
-            else if (listening) {
-              const spotifyAct = (activitiesArr || []).find(a => String(a.name || '').toLowerCase() === 'spotify');
-              if (spotifyAct && spotifyAct.details) spotifySong = cleanSpotifySongDisplay(spotifyAct.details);
-            }
-
-            if (listening && data.spotify && data.spotify.artist) spotifyArtist = String(data.spotify.artist || '').trim();
-            else if (listening) {
-              const spotifyAct2 = (activitiesArr || []).find(a => String(a.name || '').toLowerCase() === 'spotify');
-              if (spotifyAct2 && (spotifyAct2.state || spotifyAct2.assets)) {
-                spotifyArtist = String(spotifyAct2.state || '').trim();
-              }
-            }
-          } catch(e) { spotifySong = ''; }
-
-          try { setHandleMusicState(!!(spotifySong && String(spotifySong).trim().length)); } catch(e){}
-
-          if (activityEl) {
-            try {
-              const combined = renderActivity(activityDisplay, spotifySong, spotifyArtist);
-              if (!combined || combined.length === 0) activityEl.textContent = '';
-              else activityEl.innerHTML = combined;
-              activityEl.style.fontSize = '';
-              activityEl.style.fontStyle = '';
-              activityEl.style.display = '';
-            } catch(e) { activityEl.textContent = activityDisplay || ''; }
-          }
-
-        } else {
-          const spotifyLinkHref = 'https://emoji.gg/emoji/35248-spotify';
-          const spotifyImgSrc = 'spotify.png';
-
-          if (data.listening_to_spotify === true && data.spotify && data.spotify.song) {
-            if (activityEl) {
-              activityEl.style.fontSize = '12px';
-              activityEl.style.fontStyle = 'normal';
-              activityEl.style.display = 'inline-flex';
-              activityEl.style.verticalAlign = 'middle';
-              try {
-                const rawSong = String(data.spotify.song || '');
-                const cleanSong = rawSong.replace(/Spotify\s*[-–—:\s]*/ig, '').trim();
-                const artist = (data.spotify && data.spotify.artist) ? String(data.spotify.artist || '').trim() : '';
-                activityEl.innerHTML = renderActivity('', cleanSong, artist);
-              } catch(e) {
-                try { activityEl.textContent = data.spotify.song; } catch(_){ }
-              }
-            }
-
-            try {
-              if (nameEl && nameEl.parentElement) {
-                const existingImg = nameEl.parentElement.querySelector('.handle-spotify-img');
-                if (existingImg) existingImg.remove();
-
-                const img = document.createElement('img');
-                img.className = 'handle-spotify-img';
-                img.src = 'spotify.png';
-                img.onerror = function() { try { this.remove(); } catch(e){} };
-                img.alt = '';
-                img.title = '';
-                img.setAttribute('aria-hidden', 'true');
-                img.style.width = '14px';
-                img.style.height = '14px';
-                img.style.objectFit = 'contain';
-                img.style.marginLeft = '6px';
-                img.style.verticalAlign = 'middle';
-                img.style.display = 'inline-block';
-                nameEl.parentElement.appendChild(img);
-              }
-            } catch (e) { }
-
-            try { setHandleMusicState(true); } catch(e){}
-
-            try {
-              if (data.spotify.album_art_url && activityEl) {
-                const abs = document.querySelector('.discord-handle > .handle-album-art:not(.inline)');
-                if (abs) try { abs.remove(); } catch(e){}
-
-                let album = activityEl.querySelector('.handle-album-art.inline');
-                if (!album) {
-                  album = document.createElement('img');
-                  album.className = 'handle-album-art inline';
-                  activityEl.appendChild(album);
-                }
-                try {
-                  const newUrl = data.spotify.album_art_url;
-                  console.debug('Setting album art (placeholder):', newUrl);
-                  try { updateInlineAlbum(newUrl); } catch(e) {}
-                  const srcToSet = newUrl + '?_=' + Date.now();
-                  album.src = srcToSet;
-                  try { album.style.display = ''; } catch(e) {}
-                } catch(e) { try { album.src = data.spotify.album_art_url; } catch(_){} }
-                album.alt = 'Album art';
-                album.style.display = '';
-                album.onerror = function() { try { this.remove(); } catch(e){} };
-              } else {
-                const inlineAlbum = document.querySelector('.handle-album-art.inline');
-                if (inlineAlbum) try { inlineAlbum.remove(); } catch(e){}
-                try { setHandleMusicState(false); } catch(e){}
-              }
-            } catch (e) { }
-
-            try {
-              if (data.spotify.album_art_url) {
-                let album = document.querySelector('.handle-album-art');
-                if (!album) {
-                  album = document.createElement('img');
-                  album.className = 'handle-album-art';
-                  const handleCard = document.getElementById('discord-handle-global') || document.querySelector('.discord-handle');
-                  if (handleCard) handleCard.appendChild(album);
-                  else if (activityEl && activityEl.parentElement) activityEl.parentElement.appendChild(album);
-                }
-                try {
-                  const newUrl = data.spotify.album_art_url;
-                  console.debug('Setting album art (inline):', newUrl);
-                  try { updateInlineAlbum(newUrl); } catch(e) {}
-                  try { setHandleMusicState(true); } catch(e) {}
-                  const srcToSet = newUrl + '?_=' + Date.now();
-                  album.src = srcToSet;
-                } catch(e) { try { album.src = data.spotify.album_art_url; } catch(_){} }
-                album.alt = 'Album art';
-                album.onerror = function() { try { this.remove(); } catch(e){} };
-              } else {
-                const existing = document.querySelector('.discord-handle > .handle-album-art:not(.inline)') || document.querySelector('.handle-album-art');
-                if (existing) try { existing.style.display = 'none'; existing.src = ''; } catch(e){}
-                try { setHandleMusicState(false); } catch(e){}
-              }
-            } catch (e) { }
-          } else {
-            if (activityEl) {
-              try { activityEl.textContent = ''; } catch(e) {}
-              try { activityEl.innerHTML = ''; } catch(e) {}
-              activityEl.style.fontSize = '';
-              activityEl.style.fontStyle = '';
-            }
-
-            try { updateInlineAlbum(null); } catch(e) {}
-            try { setHandleMusicState(false); } catch(e) {}
-
-            try {
-              const nameEl2 = document.querySelector('.handle-name');
-              if (nameEl2) {
-                const link = nameEl2.parentElement.querySelector('.handle-spotify-link');
-                if (link) link.remove();
-                try {
-                  const activityEl2 = document.querySelector('.handle-activity');
-                  let note = null;
-                  if (activityEl2) note = activityEl2.querySelector('.global-name-note');
-                  if (!note) note = nameEl2.querySelector('.global-name-note');
-                } catch(e) {}
-              }
-            } catch (e) { }
-          }
-        }
-        try {
-          const timeDisplay = document.getElementById('tiempo-desconectado');
-          if (timeDisplay) {
-            if (data.discord_status === 'offline' && data.last_seen_timestamp) {
-              const ahora = Date.now();
-              const desconexion = Number(data.last_seen_timestamp) || 0;
-              const diferencia = Math.max(0, ahora - desconexion);
-
-              const segundos = Math.floor(diferencia / 1000);
-              const minutos = Math.floor(segundos / 60);
-              const horas = Math.floor(minutos / 60);
-              const dias = Math.floor(horas / 24);
-
-              let texto = '';
-              if (dias > 0) texto = `Desconectado hace ${dias} ${dias === 1 ? 'día' : 'días'}`;
-              else if (horas > 0) texto = `Desconectado hace ${horas} ${horas === 1 ? 'hora' : 'horas'}`;
-              else if (minutos > 0) texto = `Desconectado hace ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'}`;
-              else texto = 'Desconectado hace unos segundos';
-
-              timeDisplay.innerText = texto;
-              timeDisplay.style.display = 'block';
-            } else if (data.discord_status && data.discord_status !== 'offline') {
-              timeDisplay.style.display = 'none';
-            } else {
-              timeDisplay.innerText = 'Desconectado';
-              timeDisplay.style.display = 'block';
-            }
-          }
-        } catch (e) { }
-      } catch (e) { }
-
-      _discordHasEverLoaded = true;
-      try { hideDiscordLoading(); } catch(e) {}
-      _railwayInitialized = true;
-
-      _pollDelayMs = _getDesiredPollDelayMs();
-
-      const status = resolveStatusFromDesktop(data, data);
-      statusDot.classList.remove('online','idle','dnd','offline');
-      statusDot.classList.add(status || 'offline');
-
-      try {
-        const globalHandle = document.getElementById('discord-handle-global') || document.querySelector('.discord-handle');
-        const handleStatusTextEl = globalHandle ? globalHandle.querySelector('.handle-status-text') : null;
-        if (handleStatusTextEl) {
-          handleStatusTextEl.textContent = '';
-          handleStatusTextEl.style.display = 'none';
-        }
-      } catch (e) {}
-      try {
-        const activityEl = document.querySelector('.handle-activity');
-        if (status === 'offline') {
-          if (!_lastOfflineAt) _lastOfflineAt = Date.now();
-          startOfflineTicker(activityEl);
-        } else {
-          if (_offlineTickerId) stopOfflineTicker(activityEl);
-        }
-      } catch (e) {}
-    } catch (e) {
-      console.warn('Railway poll failed:', e);
-      _pollDelayMs = Math.min(30000, Math.max(_getDesiredPollDelayMs(), Math.floor(_pollDelayMs * 1.7)));
+      const response = await fetch(STATUS_API, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Presence API: ${response.status}`);
+      const json = await response.json();
+      const data = normalizePresencePayload(json?.data || json);
+      if (data) renderPresence(data);
+    } catch (error) {
+      console.warn('No se pudo actualizar Discord:', error);
     } finally {
-      _pollInFlight = false;
-      try { if (_swap && _swap.active) _endSpotifySwap(_swap.card); } catch(e) {}
-      _scheduleNextPoll(_pollDelayMs);
+      loading = false;
     }
   }
 
-  try {
-    document.addEventListener('visibilitychange', () => {
-      try {
-        _pollDelayMs = _getDesiredPollDelayMs();
-        _scheduleNextPoll(_pollDelayMs);
-      } catch(e) {}
-    });
-  } catch(e) {}
-
-  checkRailway();
-})();
-
+  refreshPresence();
+  window.setInterval(refreshPresence, refreshMs);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshPresence();
+  });
+});
 const VISITOR_COUNT_WINDOW_MS = 5 * 60 * 1000;
 const VISITOR_COUNT_STORAGE_KEY = 'paginaLastVisitCountedAt';
 
@@ -3322,21 +2542,14 @@ async function cargarVisitasReales() {
       throw new Error(datos?.error || 'Falló la petición del contador');
     }
 
-    const totalValue = typeof datos.total === 'number'
-      ? datos.total
-      : Number(datos.total);
+    const totalValue = datos.total == null ? NaN : Number(datos.total);
 
     if (Number.isFinite(totalValue)) {
-      contadorElemento.innerText = totalValue.toLocaleString();
-      contadorElemento.style.opacity = 0;
-      setTimeout(() => {
-        contadorElemento.style.transition = 'opacity 0.5s';
-        contadorElemento.style.opacity = 1;
-      }, 100);
+      contadorElemento.textContent = totalValue.toLocaleString('es-ES');
+      contadorElemento.parentElement.dataset.ready = 'true';
     }
   } catch (error) {
     console.error('Error cargando visitas:', error);
-    contadorElemento.innerText = 'Error';
   }
 }
 
@@ -3346,7 +2559,7 @@ window.addEventListener('load', cargarVisitasReales);
     function restoreSimpleName() {
         const nameEl = document.getElementById('profile-name');
         if (nameEl) {
-          nameEl.textContent = "frac on top";
+          nameEl.textContent = "Frac on top";
         }
     }
 

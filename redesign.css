@@ -1,0 +1,890 @@
+/* Minimal, quiet visual layer for the profile card. */
+:root {
+  --icon-lift: -2px;
+  color-scheme: dark;
+  --surface-border: rgba(255, 255, 255, 0.13);
+  --muted: rgba(255, 255, 255, 0.58);
+  --text-color: #f5f5f7;
+  --primary-color: #e7e9ef;
+  --secondary-color: #aeb8ca;
+}
+
+html,
+body {
+  min-height: 100%;
+  background: #090a0d !important;
+}
+
+body,
+body * {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+
+body {
+  color: #f5f5f7 !important;
+  letter-spacing: normal;
+  cursor: auto !important;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(32, 38, 51, 0.24), transparent 55%),
+    linear-gradient(180deg, rgba(5, 6, 9, 0.12), rgba(5, 6, 9, 0.32));
+}
+
+#background, #rapunzel-background {
+  object-fit: cover !important;
+  filter: brightness(0.73) saturate(0.88) !important;
+}
+
+.container {
+  min-height: 100svh;
+}
+
+#profile-block,
+#profile-block.show,
+#profile-block.profile-appear {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: min(480px, calc(100vw - 32px)) !important;
+  max-width: 480px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 34px 30px 24px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 18px !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  transform: translate(-50%, -50%) !important;
+  transform-style: flat !important;
+  opacity: 1 !important;
+  animation: none !important;
+  transition: opacity .8s ease !important;
+  z-index: 20 !important;
+}
+
+#profile-block::before,
+#profile-block::after,
+#profile-block .profile-aura {
+  display: none !important;
+  content: none !important;
+  animation: none !important;
+  box-shadow: none !important;
+}
+
+#profile-block .profile-header {
+  display: grid !important;
+  /* Equal side tracks keep the title centered regardless of badge count. */
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  place-items: center;
+  gap: 8px !important;
+  margin: 0 -24px !important;
+  transform: none !important;
+}
+
+#profile-block .profile-container {
+  flex: 0 0 auto !important;
+  width: 100px !important;
+  height: 100px !important;
+  margin: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.34) !important;
+}
+
+#profile-block .profile-container::after {
+  display: none !important;
+  animation: none !important;
+}
+
+#profile-block .profile-picture {
+  width: 100px !important;
+  height: 100px !important;
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  object-fit: cover !important;
+}
+
+#profile-block .sticker-container {
+  top: -5px !important;
+  right: -9px !important;
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 50% !important;
+  background: rgba(15, 17, 22, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  transform: scale(0.64) !important;
+  transform-origin: top right !important;
+}
+
+#profile-block #stickerFront .sticker-moon {
+  font-size: 30px !important;
+  filter: none !important;
+}
+
+#profile-block .profile-info,
+#profile-block .name-and-badges {
+  display: contents !important;
+}
+
+#profile-block .badge-box,
+#profile-block .badge-box-inner,
+#profile-block .badge-group {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+}
+
+#profile-block .name-and-badges .badge-box {
+  position: static !important;
+  padding: 0;
+  overflow: visible;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#profile-block .badge-box-inner,
+#profile-block .badge-group {
+  padding: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#profile-block .badge-box,
+#profile-block .badge-box-inner,
+#profile-block .badge-group {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+#profile-block #profile-name {
+  color: var(--scene-tint, #e1dbe5) !important;
+  transition: color 700ms ease-in-out !important;
+  font-family: "Trade Winds", cursive !important;
+  font-size: clamp(24px, 5vw, 32px) !important;
+  font-weight: 400 !important;
+  letter-spacing: .035em !important;
+  white-space: nowrap;
+  line-height: 1.1 !important;
+  -webkit-text-stroke: .65px rgba(18, 15, 23, .85) !important;
+  paint-order: stroke fill;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .7) !important;
+  filter: none !important;
+  animation: none !important;
+}
+
+#profile-block .badge-group {
+  gap: 8px !important;
+}
+
+#profile-block .badge-container:has(#rapunzel-flower) {
+  grid-template: 100% / 100%;
+}
+#rapunzel-flower {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ffe295;
+  cursor: pointer;
+  justify-self: center;
+  align-self: center;
+  touch-action: manipulation;
+}
+.flower-petals {
+  display: block;
+  width: clamp(24px, 5vw, 32px);
+  height: auto;
+  overflow: visible;
+}
+.flower-light {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(.06);
+  transition: transform 620ms cubic-bezier(.16, .7, .36, 1), opacity 220ms ease;
+  pointer-events: none;
+}
+#rapunzel-flower:is(:hover, :focus-visible):enabled .flower-light {
+  transform: scale(1.15);
+  opacity: 1;
+}
+#rapunzel-flower:disabled, #bg-cycle-button:disabled { opacity: .42; cursor: default; }
+#rapunzel-flower:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+#media-notice {
+  position: fixed;
+  z-index: 10002;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgb(16 15 20 / 78%);
+  color: #f3eff5;
+  font: 500 12px/1.45 system-ui, sans-serif;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+#media-notice.visible { opacity: 1; }
+#rapunzel-background {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-position: center;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#profile-block .badge-container {
+  width: 37px !important;
+  height: 37px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+#profile-block .badge {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  object-fit: contain !important;
+  filter: saturate(0.72) !important;
+}
+
+#profile-block .badge-container#titoBadge {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #profile-block.show .profile-header {
+    animation: profile-header-settle 680ms cubic-bezier(.2, .75, .3, 1) both;
+  }
+
+  #profile-block .badge-container .badge {
+    transition: translate .2s ease, opacity .2s ease !important;
+  }
+
+  #profile-block .badge-container:hover .badge,
+  #profile-block .badge-container:focus-within .badge {
+    translate: 0 var(--icon-lift);
+    opacity: .8;
+  }
+
+  #profile-block.show .presence-row {
+    animation: profile-header-settle 700ms 80ms cubic-bezier(.2, .75, .3, 1) both;
+  }
+
+  #profile-block.show .footer-bottom {
+    animation: profile-header-settle 720ms 150ms cubic-bezier(.2, .75, .3, 1) both;
+  }
+
+  #profile-block.show .badge-group .badge-container,
+  #profile-block.show .footer-social-vertical a {
+    animation: profile-item-arrive 620ms var(--arrival-delay, 90ms) cubic-bezier(.2, .8, .25, 1) both;
+  }
+
+  #profile-block .badge-container:nth-child(2),
+  #profile-block .footer-social-center a:nth-child(2) { --arrival-delay: 125ms; }
+  #profile-block .badge-container:nth-child(3),
+  #profile-block .footer-social-center a:nth-child(3) { --arrival-delay: 160ms; }
+  #profile-block .footer-social-spotify { --arrival-delay: 195ms; }
+  #profile-block .footer-social-steam { --arrival-delay: 230ms; }
+
+
+  #bg-cycle-button .bg-cycle-symbol {
+    display: inline-block;
+    transition: rotate 280ms cubic-bezier(.2, .75, .3, 1);
+  }
+
+  #bg-cycle-button:hover .bg-cycle-symbol,
+  #bg-cycle-button:focus-visible .bg-cycle-symbol {
+    rotate: 35deg;
+  }
+
+  #bg-cycle-button:active .bg-cycle-symbol {
+    rotate: 90deg;
+  }
+}
+
+@keyframes profile-header-settle {
+  from { translate: 0 8px; }
+  to { translate: 0 0; }
+}
+
+@keyframes profile-item-arrive {
+  from { opacity: 0; translate: 0 5px; }
+  to { opacity: 1; translate: none; }
+}
+
+#profile-block .bio-spacer {
+  display: none !important;
+}
+
+#profile-block .profile-footer,
+#profile-block .social-block,
+#profile-block .social-block > div {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#profile-block .presence-row {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+}
+
+#profile-block #discord-handle-global.inline-presence,
+#profile-block #discord-handle-global.inline-presence.no-music,
+#profile-block .presence-row #discord-handle-global.inline-presence,
+#profile-block .presence-row #discord-handle-global.inline-presence.no-music {
+  position: relative !important;
+  inset: auto !important;
+  left: auto !important;
+  right: auto !important;
+  top: auto !important;
+  margin: 0 !important;
+  transform: none !important;
+  width: auto !important;
+  max-width: 100% !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+#profile-block .handle-inner {
+  padding: 14px 18px !important;
+  gap: 14px !important;
+}
+
+#profile-block .handle-avatar-wrap,
+#profile-block .handle-avatar {
+  width: 34px !important;
+  height: 34px !important;
+}
+
+#profile-block .handle-avatar {
+  border-radius: 50% !important;
+}
+
+#profile-block .handle-name,
+#profile-block .handle-name-text {
+  color: #f5f5f7 !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+}
+
+#profile-block .handle-activity,
+#profile-block .handle-status-text {
+  color: var(--muted) !important;
+  font-size: 13px !important;
+}
+
+#profile-block .roblox-tooltip-anchor {
+  position: relative !important;
+}
+
+#profile-block .roblox-tooltip-anchor #roblox-card {
+  top: 100% !important;
+  width: min(210px, calc(100vw - 32px)) !important;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, .28), transparent 74%) !important;
+  margin: 0 !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+#profile-block .roblox-tooltip-anchor #roblox-card::before {
+  content: none;
+}
+
+#profile-block .footer-bottom {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+#profile-block .footer-social-vertical,
+#profile-block .footer-social-center {
+  position: static !important;
+  inset: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-direction: row !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+}
+
+#profile-block .footer-social-vertical > a,
+#profile-block .footer-social-center > a,
+#profile-block .footer-social-spotify,
+#profile-block .footer-social-steam {
+  position: static !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 40px !important;
+  height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  transform: none !important;
+}
+
+#profile-block .footer-social-vertical .social-icon {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: brightness(0) invert(1) !important;
+  opacity: .8;
+}
+
+#profile-block .visitor-counter {
+  min-height: 16px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #000;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-self: auto !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 2px 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.6) !important;
+  font-size: 10px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+#profile-block .visitor-counter .visitor-icon {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+#profile-block #visitor-counter {
+  transition: opacity 180ms ease, visibility 0s !important;
+  pointer-events: none !important;
+}
+
+#profile-block #visitor-counter:not([data-ready]) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.profile-credit {
+  position: fixed;
+  inset: auto 64px max(16px, env(safe-area-inset-bottom));
+  z-index: 20;
+  text-align: center;
+  pointer-events: none;
+  color: rgba(255, 255, 255, .68);
+  font-size: 10px;
+  letter-spacing: .08em;
+  line-height: 1.4;
+  text-shadow: 0 1px 3px #000;
+}
+
+.profile-credit .rainbow-text {
+  font-family: Arizonia, Georgia, cursive !important;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: -.01em;
+  line-height: .95;
+  text-shadow: none;
+}
+
+body.intro-active .profile-credit,
+body.intro-opening .profile-credit,
+body.signature-in-flight .profile-credit,
+#intro-overlay.signature-departed #intro-text {
+  visibility: hidden;
+}
+
+.signature-flight {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  pointer-events: none;
+  user-select: none;
+}
+.signature-flight > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  white-space: pre;
+}
+
+#profile-block:has(.roblox-tooltip-anchor:is(:hover, :focus-within)) #visitor-counter {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition-delay: 0s, 180ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #profile-block #visitor-counter {
+    transition: none !important;
+  }
+}
+
+.controls {
+  position: fixed !important;
+  right: max(22px, env(safe-area-inset-right)) !important;
+  bottom: max(22px, env(safe-area-inset-bottom)) !important;
+  left: auto !important;
+  top: auto !important;
+  z-index: 40 !important;
+  padding: 0 !important;
+}
+
+#bg-cycle-button {
+  min-width: 112px !important;
+  height: 42px !important;
+  padding: 0 13px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 999px !important;
+  background: rgba(15, 17, 22, 0.56) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  letter-spacing: 0 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+
+#bg-cycle-button:hover {
+  transform: translateY(-2px) !important;
+  background: rgba(32, 35, 44, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+.bg-cycle-symbol {
+  font-size: 17px !important;
+  line-height: 1 !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+
+.bg-cycle-label {
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+
+#bg-index-display {
+  min-width: 19px !important;
+  height: 19px !important;
+  display: grid !important;
+  place-items: center !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.11) !important;
+  color: #fff !important;
+  font-size: 10px !important;
+  line-height: 1 !important;
+}
+
+#intro-overlay {
+  background: #09090f !important;
+  backdrop-filter: none !important;
+  transition: opacity 460ms cubic-bezier(.36, 0, .24, 1) !important;
+}
+
+#intro-text {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
+  font-size: clamp(22px, 5vw, 30px) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.05em !important;
+}
+
+.intro-sub {
+  color: #f5f5f7 !important;
+  font-family: inherit !important;
+  font-size: clamp(21px, 5vw, 28px) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.045em !important;
+  text-transform: none !important;
+}
+
+#intro-text .intro-sub { letter-spacing: -0.035em !important; }
+#intro-overlay #intro-text {
+  transition: opacity 210ms ease, translate 320ms ease !important;
+}
+#intro-overlay.hiding #intro-text {
+  translate: 0 -8px;
+}
+#intro-text .intro-credit {
+  display: block;
+  margin-bottom: 3px;
+  color: #e0d9eb;
+  font-family: "Josefin Sans", system-ui, sans-serif !important;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .36em;
+  text-transform: uppercase;
+}
+#intro-text .rainbow-text {
+  display: inline-block;
+  padding: 0 .18em .15em;
+  font-family: Arizonia, Georgia, cursive !important;
+  font-size: clamp(66px, 14vw, 112px);
+  font-weight: 400;
+  line-height: .95;
+  filter: none !important;
+}
+
+body.intro-active #profile-block,
+body.intro-opening #profile-block:not(.show) { opacity: 0 !important; pointer-events: none !important; }
+#intro-overlay .intro-sub {
+  animation: intro-signature-in .85s cubic-bezier(.2, .75, .3, 1) both !important;
+}
+
+@keyframes intro-signature-in {
+  from { opacity: 0; translate: 0 7px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.controls {
+  top: auto !important;
+  right: max(16px, env(safe-area-inset-right)) !important;
+  left: auto !important;
+  bottom: max(16px, env(safe-area-inset-bottom)) !important;
+  transform: none !important;
+}
+#bg-cycle-button {
+  min-width: 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+#bg-cycle-button .bg-cycle-label { display: none !important; }
+#bg-cycle-button #bg-index-display {
+  display: none !important;
+}
+#bg-cycle-button:hover { background: rgba(12,15,20,.32) !important; }
+
+#profile-block .handle-inner { align-items: center !important; min-height: 66px !important; }
+#profile-block .handle-avatar-wrap {
+  position: relative !important;
+  flex: 0 0 56px !important;
+  width: 56px !important;
+  height: 56px !important;
+  margin: 0 !important;
+}
+#profile-block .handle-avatar {
+  display: block !important;
+  width: 56px !important;
+  height: 56px !important;
+  object-position: center !important;
+}
+#profile-block .handle-status {
+  position: absolute !important;
+  right: -2px !important;
+  bottom: -2px !important;
+  width: 15px !important;
+  height: 15px !important;
+  box-sizing: border-box !important;
+  border: 2px solid #1b1e23 !important;
+  transform: none !important;
+}
+#profile-block .handle-text-content { min-width: 0 !important; }
+
+#profile-block #roblox-card {
+  min-height: 70px !important;
+  padding: 10px 12px !important;
+  gap: 11px !important;
+  border: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#profile-block #roblox-card .roblox-banner { display: none !important; }
+#profile-block #roblox-card .roblox-avatar {
+  width: 42px !important;
+  height: 42px !important;
+  flex: 0 0 42px !important;
+  border-radius: 12px !important;
+  background: rgba(255,255,255,.08) !important;
+}
+#profile-block #roblox-card .roblox-info { gap: 3px !important; min-width: 0 !important; }
+#profile-block #roblox-card,
+#profile-block #roblox-card * { text-decoration: none !important; }
+#profile-block #roblox-card .roblox-name {
+  font: 600 13px/1.2 Inter, system-ui, sans-serif !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+#profile-block #roblox-card .roblox-stats {
+  font: 400 11px/1.2 Inter, system-ui, sans-serif !important;
+  color: rgba(255,255,255,.58) !important;
+}
+
+#profile-block .footer-social-vertical > a,
+#profile-block .footer-social-center > a,
+#profile-block .footer-social-spotify,
+#profile-block .footer-social-steam {
+  transition: opacity .2s ease, transform .2s ease !important;
+}
+#profile-block .footer-social-vertical > a:hover,
+#profile-block .footer-social-center > a:hover {
+  opacity: .8 !important;
+  transform: translateY(var(--icon-lift)) !important;
+}
+
+#profile-block #roblox-card .roblox-stats:empty {
+  display: none !important;
+}
+@media (max-width: 600px) {
+  #bg-cycle-button { min-width: 38px !important; width: 38px !important; height: 38px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #intro-text .rainbow-text, .profile-credit .rainbow-text { animation: none !important; }
+  #profile-block .footer-social-vertical > a,
+  #profile-block .footer-social-center > a { transition: none !important; }
+}
+
+a,
+button {
+  cursor: pointer !important;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.75) !important;
+  outline-offset: 3px !important;
+}
+
+/* A quiet, centered presence when there is no game or music. */
+#profile-block #discord-handle-global.is-idle .handle-inner {
+  justify-content: center !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#profile-block #discord-handle-global.is-idle .handle-text-content {
+  flex: 0 1 auto !important;
+  justify-content: center !important;
+}
+#profile-block #discord-handle-global.is-idle .handle-name { transform: none !important; }
+#profile-block #discord-handle-global.is-idle .handle-activity { display: none !important; }
+
+@media (max-width: 520px) {
+  #profile-block .badge-container:has(#rapunzel-flower) {
+    min-width: 40px;
+  }
+  #profile-block .profile-header {
+    gap: 6px !important;
+    margin-inline: -14px !important;
+  }
+
+  #profile-block #profile-name {
+    font-size: clamp(16px, 4.5vw, 23px) !important;
+  }
+
+  #profile-block .badge-group {
+    gap: 2px !important;
+  }
+
+  #profile-block .badge-container,
+  #profile-block .badge {
+    width: 23px !important;
+    height: 23px !important;
+  }
+
+  #profile-block,
+  #profile-block.show,
+  #profile-block.profile-appear {
+    padding: 28px 20px 20px !important;
+    gap: 20px !important;
+    border-radius: 20px !important;
+  }
+
+  #profile-block .profile-container,
+  #profile-block .profile-picture {
+    width: clamp(70px, 21vw, 82px) !important;
+    height: clamp(70px, 21vw, 82px) !important;
+  }
+
+  #profile-block .footer-bottom {
+    gap: 10px !important;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
