@@ -120,31 +120,6 @@
             visibility: hidden;
         }
 
-        #background {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            
-            object-fit: fill;
-            object-position: center center;
-            z-index: 1;
-            pointer-events: none;
-            
-            display: block;
-            visibility: visible;
-        }
-
-        #bg-transition-overlay {
-            position: fixed;
-            inset: 0;
-            background: #000;
-            opacity: 0;
-            pointer-events: none;
-            z-index: 2;
-        }
-
         .glitch-overlay {
             position: fixed;
             top: 0;
@@ -2191,25 +2166,12 @@
         }
 
         
-        body.intro-active #background {
-            display: block !important;
-            filter: blur(8px);
-            
-            transition: filter 900ms ease;
-        }
-
-        
         body.intro-active .container {
             visibility: visible !important;
             display: block !important;
         }
 
         
-        #background {
-            
-            transition: filter 900ms ease;
-        }
-
         #intro-text {
             font-family: 'Press Start 2P', 'Rubik Spray Paint', cursive, 'Courier New', monospace;
             font-size: 28px;
@@ -2495,7 +2457,7 @@
         
 
     </style>
-    <link rel="stylesheet" href="redesign.css">
+    <link rel="stylesheet" href="redesign.css?v=4">
 </head>
 <body class="home-theme" onload="initMedia()">
     <script>
@@ -2957,7 +2919,6 @@
         function revealContent() {
             const overlay = document.getElementById('intro-overlay');
             const container = document.querySelector('.container');
-            const bg = document.getElementById('background');
             const pb = document.getElementById('profile-block');
             const cursor = document.querySelector('.custom-cursor');
 
@@ -2976,8 +2937,6 @@
                 container.style.display = 'block';
                 container.style.opacity = '1';
             }
-
-            if (bg) bg.style.display = 'block';
 
             if (cursor) {
                 cursor.style.display = 'block';
@@ -3003,220 +2962,9 @@
         <canvas id="feb8-fireworks" aria-hidden="true"></canvas>
         
         
-        <video id="background" alt="background" aria-hidden="true" autoplay loop muted playsinline webkit-playsinline style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: fill; object-position: center center; z-index: 1; pointer-events: none; display: none;"></video>
+        <video id="background" class="background-layer" aria-hidden="true" muted playsinline preload="auto"></video>
+        <video id="background-next" class="background-layer" aria-hidden="true" muted playsinline preload="auto"></video>
         <video id="rapunzel-background" aria-hidden="true" playsinline preload="none"></video>
-        <div id="bg-transition-overlay" aria-hidden="true"></div>
-        <script>
-            (function setupSingleBackground(){
-                try {
-                    const placeholder = document.getElementById('background');
-                    if (!placeholder) return;
-
-                    const BG_MIN = 1;
-                    const BG_MAX = 12;
-                    const STORAGE_LAST_KEY = '__bgVideoLastIndex';
-                    const STORAGE_BAG_KEY = '__bgVideoBag';
-
-                    function clampInt(n, min, max) {
-                        const v = parseInt(n, 10);
-                        if (!isFinite(v)) return null;
-                        return Math.max(min, Math.min(max, v));
-                    }
-
-                    function buildAllIndices() {
-                        const arr = [];
-                        for (let i = BG_MIN; i <= BG_MAX; i++) arr.push(i);
-                        return arr;
-                    }
-
-                    function shuffleInPlace(arr) {
-                        for (let i = arr.length - 1; i > 0; i--) {
-                            const j = Math.floor(Math.random() * (i + 1));
-                            const tmp = arr[i];
-                            arr[i] = arr[j];
-                            arr[j] = tmp;
-                        }
-                        return arr;
-                    }
-
-                    function loadBag() {
-                        try {
-                            const raw = sessionStorage.getItem(STORAGE_BAG_KEY);
-                            if (!raw) return null;
-                            const parsed = JSON.parse(raw);
-                            if (!Array.isArray(parsed)) return null;
-                            const filtered = parsed
-                                .map(v => clampInt(v, BG_MIN, BG_MAX))
-                                .filter(v => typeof v === 'number');
-                            return filtered.length ? filtered : null;
-                        } catch (e) {
-                            return null;
-                        }
-                    }
-
-                    function saveBag(bag) {
-                        try { sessionStorage.setItem(STORAGE_BAG_KEY, JSON.stringify(bag || [])); } catch (e) {}
-                    }
-
-                    function getLastIdx() {
-                        try { return clampInt(sessionStorage.getItem(STORAGE_LAST_KEY), BG_MIN, BG_MAX); } catch (e) { return null; }
-                    }
-
-                    function setLastIdx(i) {
-                        try { sessionStorage.setItem(STORAGE_LAST_KEY, String(i)); } catch (e) {}
-                    }
-
-                    function refillBagAvoidImmediateRepeat(lastIdx) {
-                        const bag = shuffleInPlace(buildAllIndices());
-                        if (typeof lastIdx === 'number' && bag.length > 1 && bag[0] === lastIdx) {
-                            const swapWith = 1 + Math.floor(Math.random() * (bag.length - 1));
-                            const tmp = bag[0];
-                            bag[0] = bag[swapWith];
-                            bag[swapWith] = tmp;
-                        }
-                        return bag;
-                    }
-
-                    function pickNextIndex() {
-                        try {
-                            let bag = loadBag();
-                            const last = getLastIdx();
-                            if (!bag || !bag.length) {
-                                bag = refillBagAvoidImmediateRepeat(last);
-                            }
-
-                            let idx = null;
-                            while (bag.length) {
-                                const cand = clampInt(bag.shift(), BG_MIN, BG_MAX);
-                                if (typeof cand === 'number' && cand !== last) { idx = cand; break; }
-                            }
-
-                            if (idx === null) {
-                                const remaining = buildAllIndices().filter(i => i !== last);
-                                idx = remaining.length ? remaining[Math.floor(Math.random() * remaining.length)] : clampInt(last, BG_MIN, BG_MAX) || BG_MIN;
-                            }
-
-                            saveBag(bag);
-                            try { setLastIdx(idx); } catch (e) {}
-                            return idx;
-                        } catch (e) {
-                            const min = BG_MIN;
-                            const max = BG_MAX;
-                            const idx = Math.floor(Math.random() * (max - min + 1)) + min;
-                            try { setLastIdx(idx); } catch (e) {}
-                            return idx;
-                        }
-                    }
-
-                    function buildSrc(i) {
-                        return 'assets/background' + i + '.mp4';
-                    }
-
-                    let chosenIdx = pickNextIndex();
-
-                    const DEFAULT_VIDEO_VOL = 0.08;
-                    const DEFAULT_BOOST = 1;
-
-                    const video = placeholder;
-                    video.src = buildSrc(chosenIdx);
-                    try {
-                        video.dataset.bgIndex = String(chosenIdx);
-                        video.dataset.volumeBoost = String(DEFAULT_BOOST);
-                    } catch(e) {}
-                    video.autoplay = true;
-                    video.loop = true;
-                    video.playsInline = true;
-                    video.setAttribute('playsinline','');
-                    video.setAttribute('webkit-playsinline','');
-                    Object.assign(video.style, {
-                        position: 'fixed',
-                        top: '0',
-                        left: '0',
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'fill',
-                        objectPosition: 'center center',
-                        zIndex: '1',
-                        pointerEvents: 'none',
-                        display: 'block'
-                    });
-
-
-                    let playbackAttempt = 0;
-                    async function startPlaybackWithBestEffort() {
-                        const attempt = ++playbackAttempt;
-                        const src = video.src;
-                        try {
-                            await video.play();
-                        } catch (error) {
-                            if (error.name !== 'NotAllowedError' || attempt !== playbackAttempt ||
-                                video.src !== src || video.dataset.manualAudio || video.dataset.special) return;
-                            video.muted = true;
-                            video.play().catch(() => {});
-                        }
-                    }
-
-                    function enableSoundOnGesture(event) {
-                        if (!event.isTrusted || window.__suspendBgAutoResume || video.dataset.special ||
-                            video.dataset.manualAudio || (!video.muted && !video.paused)) return;
-                        if (navigator.userActivation && !navigator.userActivation.isActive) return;
-                        video.muted = false;
-                        // Keep this synchronous and ahead of flower/cycle handlers.
-                        startPlaybackWithBestEffort();
-                    }
-                    window.addEventListener('click', enableSoundOnGesture, { capture: true });
-                    window.addEventListener('keydown', enableSoundOnGesture, { capture: true });
-
-                    video.volume = DEFAULT_VIDEO_VOL;
-                    video.muted = false;
-
-                    try {
-                        const tried = new Set([chosenIdx]);
-                        video.addEventListener('error', () => {
-                            try {
-                                if (video.dataset.special) return;
-                                if (tried.size >= (BG_MAX - BG_MIN + 1)) return;
-                                let next = null;
-                                try {
-                                    let bag = loadBag();
-                                    if (bag && bag.length) {
-                                        while (bag.length) {
-                                            const cand = clampInt(bag.shift(), BG_MIN, BG_MAX);
-                                            if (typeof cand === 'number' && !tried.has(cand)) { next = cand; break; }
-                                        }
-                                        saveBag(bag);
-                                    }
-                                } catch(e) {}
-                                if (next === null) {
-                                    const remaining = buildAllIndices().filter(i => !tried.has(i));
-                                    if (remaining.length) next = remaining[Math.floor(Math.random() * remaining.length)];
-                                }
-                                if (next === null) return;
-                                tried.add(next);
-                                chosenIdx = next;
-                                setLastIdx(chosenIdx);
-                                video.src = buildSrc(chosenIdx);
-                                try {
-                                    video.dataset.bgIndex = String(chosenIdx);
-                                    video.dataset.volumeBoost = String(DEFAULT_BOOST);
-                                } catch(e) {}
-                                try { video.load(); } catch(e) {}
-                                startPlaybackWithBestEffort();
-                            } catch(e) {}
-                        }, { passive: true });
-                    } catch(e) {}
-
-                    try { window.__bgIsVideo = true; } catch (e) {}
-                    try { window.__bgSequenceManaged = true; } catch (e) {}
-
-                    startPlaybackWithBestEffort();
-                } catch (e) {
-                    console.error('Error configurando el background estÃ¡tico:', e);
-                }
-            })();
-        </script>
-
-        
         <div class="glitch-overlay"></div>
         <div id="hacker-overlay" class="hidden">
             
@@ -3303,15 +3051,59 @@
                                                                         <clipPath id="rapunzel-petal-clip">
                                                                             <path d="M321 119 C362 119 380 175 362 206 C355 217 343 223 326 222 C325 244 334 269 348 292 C354 255 367 225 399 218 C425 211 443 219 451 216 C471 200 500 190 527 201 C553 212 575 237 581 256 C607 247 642 242 675 240 C711 235 738 242 756 250 C785 254 807 265 821 294 C854 292 875 312 871 342 C867 367 850 390 829 408 C813 420 790 410 792 396 C772 412 740 423 717 434 C760 429 813 432 854 455 C907 483 921 519 934 574 C944 614 926 652 894 657 C868 661 829 653 808 640 C792 630 786 616 791 603 C764 608 743 598 725 589 C692 598 670 607 637 602 C635 625 619 643 600 633 C596 650 588 664 588 679 C579 730 540 781 496 794 C448 804 409 777 381 735 C357 701 338 675 333 653 C311 666 286 674 260 681 C285 697 266 719 243 728 C218 738 189 733 154 729 C125 723 112 697 111 674 C106 656 110 640 112 625 C103 596 117 578 141 561 C150 555 158 538 165 525 C170 518 184 511 193 506 C162 511 128 497 119 483 C105 462 126 444 153 439 C170 400 196 373 229 356 C260 338 292 332 322 327 C296 301 279 268 273 222 C262 173 274 121 321 119 Z"/>
                                                                         </clipPath>
-                                                                        <radialGradient id="rapunzel-inner-light">
-                                                                            <stop stop-color="#fff8d5" stop-opacity=".96"/>
-                                                                            <stop offset=".46" stop-color="#ffd873" stop-opacity=".64"/>
-                                                                            <stop offset="1" stop-color="#ffc13d" stop-opacity="0"/>
-                                                                        </radialGradient>
-                                                                    </defs>
-                                                                    <g clip-path="url(#rapunzel-petal-clip)">
-                                                                        <image href="assets/flor-rapunzel-pinterest.jpg" width="1024" height="1024"/>
-                                                                        <ellipse class="flower-light" cx="503" cy="540" rx="480" ry="420" fill="url(#rapunzel-inner-light)"/>
+                                                                        </defs>
+                                                                    <g id="flower-bloom" clip-path="url(#rapunzel-petal-clip)">
+                                                                        <image id="flower-art" href="assets/flor-rapunzel-pinterest.jpg" width="1024" height="1024"/>
+                                                                        <defs>
+                                                                            <radialGradient id="petal-flash">
+                                                                                <stop stop-color="#fff"/>
+                                                                                <stop offset=".26" stop-color="#fffaca" stop-opacity=".95"/>
+                                                                                <stop offset="1" stop-color="#ffce53" stop-opacity="0"/>
+                                                                            </radialGradient>
+                                                                        </defs>
+                                                                        <g class="flower-light">
+                                                                        <g class="flower-vein" style="--vein-order:0" fill="none" stroke-linecap="round">
+                                                                            <path class="flower-vein-warmth" pathLength="100" d="M496 541 C455 517 393 465 321 433 S212 426 161 469"/>
+                                                                            <path class="flower-vein-core" pathLength="100" d="M496 541 C455 517 393 465 321 433 S212 426 161 469"/>
+                                                                            <path class="flower-vein-branch" pathLength="100" d="M415 492 C365 491 311 486 270 470 M367 465 Q334 436 303 414"/>
+                                                                            <path class="flower-vein-front" pathLength="100" d="M496 541 C455 517 393 465 321 433 S212 426 161 469"/>
+                                                                            <circle class="flower-tip" cx="161" cy="469" r="77" fill="url(#petal-flash)"/>
+                                                                        </g>
+                                                                        <g class="flower-vein" style="--vein-order:1" fill="none" stroke-linecap="round">
+                                                                            <path class="flower-vein-warmth" pathLength="100" d="M495 544 C419 540 328 553 255 593 S173 653 157 688"/>
+                                                                            <path class="flower-vein-core" pathLength="100" d="M495 544 C419 540 328 553 255 593 S173 653 157 688"/>
+                                                                            <path class="flower-vein-branch" pathLength="100" d="M414 546 C366 569 333 603 306 644 M336 567 Q281 558 245 571"/>
+                                                                            <path class="flower-vein-front" pathLength="100" d="M495 544 C419 540 328 553 255 593 S173 653 157 688"/>
+                                                                            <circle class="flower-tip" cx="157" cy="688" r="77" fill="url(#petal-flash)"/>
+                                                                        </g>
+                                                                        <g class="flower-vein" style="--vein-order:2" fill="none" stroke-linecap="round">
+                                                                            <path class="flower-vein-warmth" pathLength="100" d="M501 550 C483 593 460 628 465 685 Q468 729 493 757"/>
+                                                                            <path class="flower-vein-core" pathLength="100" d="M501 550 C483 593 460 628 465 685 Q468 729 493 757"/>
+                                                                            <path class="flower-vein-branch" pathLength="100" d="M482 597 Q508 640 528 679 M466 653 Q434 680 431 713"/>
+                                                                            <path class="flower-vein-front" pathLength="100" d="M501 550 C483 593 460 628 465 685 Q468 729 493 757"/>
+                                                                            <circle class="flower-tip" cx="493" cy="757" r="77" fill="url(#petal-flash)"/>
+                                                                        </g>
+                                                                        <g class="flower-vein" style="--vein-order:3" fill="none" stroke-linecap="round">
+                                                                            <path class="flower-vein-warmth" pathLength="100" d="M509 543 C584 509 665 487 748 493 S867 548 891 603"/>
+                                                                            <path class="flower-vein-core" pathLength="100" d="M509 543 C584 509 665 487 748 493 S867 548 891 603"/>
+                                                                            <path class="flower-vein-branch" pathLength="100" d="M621 504 Q670 529 695 567 M729 493 Q779 469 818 486"/>
+                                                                            <path class="flower-vein-front" pathLength="100" d="M509 543 C584 509 665 487 748 493 S867 548 891 603"/>
+                                                                            <circle class="flower-tip" cx="891" cy="603" r="77" fill="url(#petal-flash)"/>
+                                                                        </g>
+                                                                        <g class="flower-vein" style="--vein-order:4" fill="none" stroke-linecap="round">
+                                                                            <path class="flower-vein-warmth" pathLength="100" d="M507 536 C541 467 591 420 647 370 S745 304 806 322"/>
+                                                                            <path class="flower-vein-core" pathLength="100" d="M507 536 C541 467 591 420 647 370 S745 304 806 322"/>
+                                                                            <path class="flower-vein-branch" pathLength="100" d="M558 453 Q612 441 652 451 M636 379 Q657 332 701 310"/>
+                                                                            <path class="flower-vein-front" pathLength="100" d="M507 536 C541 467 591 420 647 370 S745 304 806 322"/>
+                                                                            <circle class="flower-tip" cx="806" cy="322" r="77" fill="url(#petal-flash)"/>
+                                                                        </g>
+                                                                        <g class="flower-vein" style="--vein-order:5" fill="none" stroke-linecap="round">
+                                                                            <path class="flower-vein-warmth" pathLength="100" d="M499 533 C472 469 439 407 418 353 Q397 294 425 257"/>
+                                                                            <path class="flower-vein-core" pathLength="100" d="M499 533 C472 469 439 407 418 353 Q397 294 425 257"/>
+                                                                            <path class="flower-vein-branch" pathLength="100" d="M458 445 Q413 431 376 389 M424 370 Q440 330 474 303"/>
+                                                                            <path class="flower-vein-front" pathLength="100" d="M499 533 C472 469 439 407 418 353 Q397 294 425 257"/>
+                                                                            <circle class="flower-tip" cx="425" cy="257" r="77" fill="url(#petal-flash)"/>
+                                                                        </g></g>
                                                                     </g>
                                                                 </svg>
                                                             </button>
@@ -3398,7 +3190,10 @@
                                                 </div>
                                                 <div class="handle-text-content">
                                                     <div class="handle-name-line">
-                                                        <div class="handle-name">Frac on top</div>
+                                                        <button type="button" class="handle-name" data-copy-discord="@fracpre" aria-label="Copiar usuario de Discord, @fracpre">
+                                                            <span class="handle-name-text">Frac on top</span>
+                                                            <span class="handle-copy-text" aria-hidden="true">@fracpre</span>
+                                                        </button>
                                                         <span class="handle-status-text" id="discord-status-text-badge" style="display:none"></span>
                                                     </div>
                                                     <div class="handle-activity"></div>
@@ -3406,6 +3201,7 @@
                                                 </div>
                                             </div>
                                             
+                                            <span id="discord-copy-status" role="status" aria-atomic="true"></span>
                                             <img class="handle-album-art" src="" alt="Album art" style="display:none;" data-generated="false">
                                         </div>
 
@@ -3420,86 +3216,6 @@
                                         </div>
 
                                         </div> 
-                                        <script>
-                                            (function(){
-                                                document.addEventListener('DOMContentLoaded', () => {
-                                                    function bindHover(el){
-                                                        if (!el || el.dataset.hoverBound === '1') return;
-                                                        el.dataset.hoverBound = '1';
-                                                        try {
-                                                            let textSpan = el.querySelector('.handle-name-text');
-                                                            if (!textSpan) {
-                                                                textSpan = document.createElement('span');
-                                                                textSpan.className = 'handle-name-text';
-                                                                const nodes = Array.from(el.childNodes);
-                                                                for (const n of nodes) {
-                                                                    if (n.nodeType === Node.TEXT_NODE) textSpan.appendChild(n);
-                                                                }
-                                                                el.insertBefore(textSpan, el.firstChild);
-                                                            }
-                                                        } catch(e) {}
-
-                                                        el.addEventListener('mouseenter', () => {
-                                                            try {
-                                                                let span = el.querySelector('.handle-name-text');
-                                                                if (!span) {
-                                                                    span = document.createElement('span');
-                                                                    span.className = 'handle-name-text';
-                                                                    const nodes = Array.from(el.childNodes);
-                                                                    for (const n of nodes) {
-                                                                        if (n.nodeType === Node.TEXT_NODE) span.appendChild(n);
-                                                                    }
-                                                                    el.insertBefore(span, el.firstChild);
-                                                                }
-                                                                el.dataset.originalName = (span.textContent||'').trim();
-                                                            } catch(e) {}
-                                                            try { const span2 = el.querySelector('.handle-name-text'); if (span2) span2.textContent = '@fracpre'; } catch(e) {}
-                                                        });
-                                                        el.addEventListener('mouseleave', () => {
-                                                            try {
-                                                                const orig = el.dataset.originalName;
-                                                                const span = el.querySelector('.handle-name-text');
-                                                                if (span && typeof orig === 'string') span.textContent = orig;
-                                                            } catch(e) {}
-                                                        });
-                                                        el.addEventListener('click', (ev) => {
-                                                            try {
-                                                                ev.stopPropagation();
-                                                                const toCopy = '@fracpre';
-                                                                if (navigator.clipboard && navigator.clipboard.writeText) {
-                                                                    navigator.clipboard.writeText(toCopy).catch(()=>{});
-                                                                } else {
-                                                                    const ta = document.createElement('textarea');
-                                                                    ta.value = toCopy;
-                                                                    ta.setAttribute('readonly', '');
-                                                                    ta.style.position = 'absolute';
-                                                                    ta.style.left = '-9999px';
-                                                                    document.body.appendChild(ta);
-                                                                    ta.select();
-                                                                    try { document.execCommand('copy'); } catch(e) {}
-                                                                    try { ta.remove(); } catch(e) {}
-                                                                }
-                                                            } catch(e) {}
-                                                        });
-                                                    }
-
-                                                    document.querySelectorAll('.handle-name').forEach(bindHover);
-
-                                                    try {
-                                                        const mo = new MutationObserver(mutations => {
-                                                            for (const m of mutations) {
-                                                                m.addedNodes && m.addedNodes.forEach(n => {
-                                                                    if (n.nodeType !== 1) return; // solo elementos
-                                                                    if (n.matches && n.matches('.handle-name')) bindHover(n);
-                                                                    else if (n.querySelectorAll) n.querySelectorAll('.handle-name').forEach(bindHover);
-                                                                });
-                                                            }
-                                                        });
-                                                        mo.observe(document.body, { childList: true, subtree: true });
-                                                    } catch (e) {}
-                                                });
-                                            })();
-                                        </script>
                                     </div>
 
 
@@ -3509,9 +3225,9 @@
                                 <a href="https://instagram.com/guillevgo" target="_blank" rel="noopener noreferrer">
                                     <img src="assets/instagram.png" alt="Instagram" class="social-icon" />
                                 </a>
-                                <a href="#" class="social-icon-container" aria-label="Discord">
-                                    <img src="assets/discord.png" alt="Discord" class="social-icon" />
-                                </a>
+                                <button type="button" class="social-icon-container discord-copy-button" data-copy-discord aria-label="Copiar usuario de Discord">
+                                    <img src="assets/discord.png" alt="" class="social-icon" />
+                                </button>
                                 <a href="https://www.roblox.com/es/users/3040315936/profile" target="_blank" rel="noopener noreferrer" aria-label="Roblox">
                                     <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                         <path fill-rule="evenodd" d="M5 1.5 22.5 5 19 22.5 1.5 19ZM10.4 9.6 9.6 13.6 13.6 14.4 14.4 10.4Z"/>
@@ -3538,7 +3254,9 @@
         </div>
     </div>
 
-    <footer class="profile-credit"><span class="profile-credit-label">created by</span> <span class="rainbow-text">frac</span></footer>
+    <footer class="profile-credit">
+        <span class="profile-credit-label">created by</span> <span class="rainbow-text">frac</span>
+    </footer>
 
     <audio id="background-music" loop>
         <source src="" type="audio/mp3">
@@ -3560,7 +3278,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 
 
-    <script src="script.js?v=2"></script>
+    <script src="backgrounds.js" defer></script>
+    <script src="script.js?v=3"></script>
     <script src="roblox-card.js"></script>
 
 
@@ -3685,77 +3404,6 @@
     
 
     <script>
-        (function(){
-            document.addEventListener('DOMContentLoaded', () => {
-                const discordImg = document.querySelector('img[src="assets/discord.png"]');
-                if (!discordImg) return;
-
-                discordImg.style.cursor = 'pointer';
-
-                const container = discordImg.closest('.social-icon-container') || discordImg.parentElement;
-                if (!container) return;
-                if (window.getComputedStyle(container).position === 'static') container.style.position = 'relative';
-
-                const handle = container.querySelector('.discord-handle');
-                if (handle && !handle.dataset.original) handle.dataset.original = (handle.textContent || '@fracpre').trim();
-
-                discordImg.addEventListener('click', async (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-
-                    const textToCopy = (handle && handle.dataset.original) ? handle.dataset.original : '@fracpre';
-                    try {
-                        if (navigator.clipboard && navigator.clipboard.writeText) {
-                            await navigator.clipboard.writeText(textToCopy);
-                        } else {
-                            const ta = document.createElement('textarea');
-                            ta.value = textToCopy;
-                            ta.style.position = 'absolute';
-                            ta.style.left = '-9999px';
-                            document.body.appendChild(ta);
-                            ta.select();
-                            document.execCommand('copy');
-                            document.body.removeChild(ta);
-                        }
-                    } catch (err) {
-                    }
-
-                    if (container._discordCopiedTimeout) {
-                        clearTimeout(container._discordCopiedTimeout);
-                        container._discordCopiedTimeout = null;
-                    }
-
-                    container.classList.add('discord-copied');
-
-                    if (handle) {
-                        const original = handle.dataset.original || '@fracpre';
-                        gsap.to(handle, { scale: 0.88, opacity: 0, duration: 0.14, ease: 'power2.in', onComplete() {
-                            handle.textContent = 'copiado!';
-                            gsap.to(handle, { scale: 1, opacity: 1, duration: 0.28, ease: 'back.out(1.2)'});
-                        }});
-
-                        container._discordCopiedTimeout = setTimeout(() => {
-                            gsap.to(handle, { scale: 0.9, opacity: 0, duration: 0.12, ease: 'power2.in', onComplete() {
-                                handle.textContent = original;
-                                gsap.to(handle, { scale: 1, opacity: 1, duration: 0.28, ease: 'back.out(1.2)', onComplete() {
-                                    container.classList.remove('discord-copied');
-                                    try { gsap.set(handle, { clearProps: 'all' }); } catch (e) {}
-                                }});
-                            }});
-                            container._discordCopiedTimeout = null;
-                        }, 2000);
-                    } else {
-                        container._discordCopiedTimeout = setTimeout(() => {
-                            container.classList.remove('discord-copied');
-                            container._discordCopiedTimeout = null;
-                        }, 2000);
-                    }
-                });
-
-            });
-        })();
-    </script>
-    <script>
         (function positionDiscordHandle() {
             function updatePosition() {
                 const handle = document.getElementById('discord-handle-global');
@@ -3790,47 +3438,9 @@
         })();
     </script>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    <canvas class="rapunzel-hair rapunzel-hair--lower" aria-hidden="true" hidden></canvas>
+    <canvas class="rapunzel-hair rapunzel-hair--upper" aria-hidden="true" hidden></canvas>
+    <script src="flores.js"></script>
+    <script src="trenzas.js"></script>
+</body>
+</html>

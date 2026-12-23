@@ -742,58 +742,6 @@ function initMedia() {
   } catch (e) {}
   
   
-  if (backgroundElem.tagName === 'VIDEO') {
-    if (!window.__bgSequenceManaged) {
-      backgroundElem.muted = true;
-      // don't forcibly pause here — startup sequencing may set up playback later
-    }
-    try { ensureBackgroundVideoUnpausable(backgroundElem); } catch (e) {}
-  } else {
-    
-    backgroundElem.style.display = 'none';
-  }
-}
-
-function ensureBackgroundVideoUnpausable(videoEl) {
-  try {
-    if (!videoEl || videoEl.tagName !== 'VIDEO') return;
-    if (videoEl.dataset && videoEl.dataset.unpausableBound === '1') return;
-    try { if (videoEl.dataset) videoEl.dataset.unpausableBound = '1'; } catch (e) {}
-
-    
-    try { videoEl.controls = false; } catch (e) {}
-    try { videoEl.disablePictureInPicture = true; } catch (e) {}
-    try { videoEl.setAttribute('controlsList', 'nodownload noplaybackrate noremoteplayback'); } catch (e) {}
-    try { videoEl.setAttribute('playsinline', ''); } catch (e) {}
-    try { videoEl.loop = true; } catch (e) {}
-    try { videoEl.preload = 'auto'; } catch (e) {}
-
-    const tryResume = () => {
-      try {
-        // if page hidden, or caller requested suspension, don't auto-resume
-        try {
-          if (document.hidden) return;
-          if (videoEl.dataset && videoEl.dataset.suspendAutoResume === '1') return;
-          if (typeof window !== 'undefined' && window.__suspendBgAutoResume === true) return;
-        } catch (e) {}
-        if (videoEl.paused && !videoEl.error && !videoEl.dataset.special) videoEl.play().catch(() => {});
-      } catch (e) {}
-    };
-
-    
-    videoEl.addEventListener('pause', tryResume, { passive: true });
-    videoEl.addEventListener('ended', tryResume, { passive: true });
-    videoEl.addEventListener('emptied', tryResume, { passive: true });
-
-    
-    document.addEventListener('visibilitychange', () => {
-      try { if (!document.hidden) tryResume(); } catch (e) {}
-    }, { passive: true });
-
-    
-    setTimeout(tryResume, 60);
-    setTimeout(tryResume, 350);
-  } catch (e) {}
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -803,13 +751,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const profileBio = document.getElementById('profile-bio');
   const visitorCount = document.getElementById('visitor-count');
   const backgroundMusic = document.getElementById('background-music');
-  const homeButton = document.getElementById('home-theme');
   const bgCycleButton = document.getElementById('bg-cycle-button');
   const resultsButtonContainer = document.getElementById('results-button-container');
   const resultsButton = document.getElementById('results-theme');
   const transparencySlider = document.getElementById('transparency-slider');
-  const backgroundVideo = document.getElementById('background');
-  const flowerVideo = document.getElementById('rapunzel-background');
+  let backgroundVideo = document.getElementById('background');
+  let standbyVideo = document.getElementById('background-next');
+  const normalVideos = [backgroundVideo, standbyVideo];
+  const specialVideo = document.getElementById('rapunzel-background');
   const hackerOverlay = document.getElementById('hacker-overlay');
   const snowOverlay = document.getElementById('snow-overlay');
   const glitchOverlay = document.querySelector('.glitch-overlay');
@@ -823,138 +772,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const profileContainer = document.querySelector('.profile-container');
   const socialIcons = document.querySelectorAll('.social-icon');
   const badges = document.querySelectorAll('.badge');
-
-  // Background debug instrumentation (enable by setting window.__bgDebug = true before load)
-  try {
-    if (typeof window !== 'undefined') {
-      try {
-        window.enableBgDebug = function() { try { window.__bgDebug = true; console.log('[BGDBG] set __bgDebug=true; reload to activate'); } catch(e){} };
-        window.disableBgDebug = function() { try { window.__bgDebug = false; console.log('[BGDBG] set __bgDebug=false'); } catch(e){} };
-      } catch (e) {}
-    }
-    if (window.__bgDebug && backgroundVideo) {
-      const dbg = (ev) => {
-        try {
-          console.log('[BGDBG]', ev.type, { time: new Date().toISOString(), src: backgroundVideo.currentSrc || backgroundVideo.src, currentTime: backgroundVideo.currentTime, paused: backgroundVideo.paused });
-          if (ev.type === 'error') console.log('[BGDBG] videoError', backgroundVideo.error);
-        } catch (e) {}
-      };
-      ['play','playing','pause','waiting','stalled','timeupdate','ended','error','loadeddata','canplay'].forEach(name => {
-        try { backgroundVideo.addEventListener(name, dbg); } catch (e) {}
-      });
-      console.log('[BGDBG] instrumentation installed');
-    }
-  } catch (e) {}
-
-  const BG_MIN = 1;
-  const BG_MAX = 12;
-  const BG_LAST_KEY = '__bgVideoLastIndex';
-  const BG_BAG_KEY = '__bgVideoBag';
-
-  function clampBackgroundIndex(n) {
-    const value = parseInt(n, 10);
-    if (!Number.isFinite(value)) return null;
-    return Math.max(BG_MIN, Math.min(BG_MAX, value));
-  }
-
-  function buildBackgroundSrc(index) {
-    return 'assets/background' + index + '.mp4';
-  }
-
-  function shuffleBackgroundBag(bag) {
-    for (let i = bag.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = bag[i];
-      bag[i] = bag[j];
-      bag[j] = tmp;
-    }
-    return bag;
-  }
-
-  function buildAllBackgroundIndices() {
-    const indices = [];
-    for (let i = BG_MIN; i <= BG_MAX; i++) indices.push(i);
-    return indices;
-  }
-
-  function loadBackgroundBag() {
-    try {
-      const raw = sessionStorage.getItem(BG_BAG_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return null;
-      const filtered = parsed
-        .map(value => clampBackgroundIndex(value))
-        .filter(value => typeof value === 'number');
-      return filtered.length ? filtered : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function saveBackgroundBag(bag) {
-    try { sessionStorage.setItem(BG_BAG_KEY, JSON.stringify(bag || [])); } catch (e) {}
-  }
-
-  function getLastBackgroundIndex() {
-    try { return clampBackgroundIndex(sessionStorage.getItem(BG_LAST_KEY)); } catch (e) { return null; }
-  }
-
-  function setLastBackgroundIndex(index) {
-    try { sessionStorage.setItem(BG_LAST_KEY, String(index)); } catch (e) {}
-  }
-
-  function updateBgIndexDisplay() {
-    try {
-      const display = document.getElementById('bg-index-display');
-      if (!display || !backgroundVideo) return;
-      const bgIndex = backgroundVideo.dataset.bgIndex || getLastBackgroundIndex();
-      if (bgIndex) display.textContent = String(bgIndex);
-    } catch (e) {}
-  }
-
-  function refillBackgroundBagAvoidingRepeat(lastIndex) {
-    const bag = shuffleBackgroundBag(buildAllBackgroundIndices());
-    if (typeof lastIndex === 'number' && bag.length > 1 && bag[0] === lastIndex) {
-      const swapIndex = 1 + Math.floor(Math.random() * (bag.length - 1));
-      const tmp = bag[0];
-      bag[0] = bag[swapIndex];
-      bag[swapIndex] = tmp;
-    }
-    return bag;
-  }
-
-  function pickNextBackgroundSrc() {
-    try {
-      let bag = loadBackgroundBag();
-      const lastIndex = getLastBackgroundIndex();
-      if (!bag || !bag.length) {
-        bag = refillBackgroundBagAvoidingRepeat(lastIndex);
-      }
-
-      let chosenIndex = null;
-      while (bag.length) {
-        const candidate = clampBackgroundIndex(bag.shift());
-        if (typeof candidate === 'number' && candidate !== lastIndex) {
-          chosenIndex = candidate;
-          break;
-        }
-      }
-
-      if (chosenIndex === null) {
-        const remaining = buildAllBackgroundIndices().filter(index => index !== lastIndex);
-        chosenIndex = remaining.length ? remaining[Math.floor(Math.random() * remaining.length)] : (lastIndex || BG_MIN);
-      }
-
-      saveBackgroundBag(bag);
-      setLastBackgroundIndex(chosenIndex);
-      return buildBackgroundSrc(chosenIndex);
-    } catch (e) {
-      const fallbackIndex = Math.floor(Math.random() * (BG_MAX - BG_MIN + 1)) + BG_MIN;
-      try { setLastBackgroundIndex(fallbackIndex); } catch (err) {}
-      return buildBackgroundSrc(fallbackIndex);
-    }
-  }
 
   const controlsBar = document.querySelector('.controls');
 
@@ -972,7 +789,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let previousTint = null, sampledVideo = null;
 
   function updateSceneTint() {
-    const video = flowerVideo.dataset.foreground === '1' ? flowerVideo : backgroundVideo;
+    const video = specialVideo.dataset.foreground === '1' ? specialVideo : backgroundVideo;
     if (!sampleContext || document.hidden || video.paused || video.readyState < 2) return;
     if (sampledVideo !== video) { sampledVideo = video; sceneHistory.length = 0; }
     const now = performance.now();
@@ -1011,9 +828,12 @@ document.addEventListener('DOMContentLoaded', () => {
     profileName.style.setProperty('--scene-tint', 'rgb(' + tint.join(' ') + ')');
     previousTint = tint;
   }
-  backgroundVideo.addEventListener('timeupdate', updateSceneTint);
-  flowerVideo.addEventListener('timeupdate', updateSceneTint);
-  backgroundVideo.addEventListener('loadstart', () => { sceneHistory.length = 0; });
+  for (const video of normalVideos) {
+    video.addEventListener('timeupdate', () => {
+      if (video === backgroundVideo) updateSceneTint();
+    });
+  }
+  specialVideo.addEventListener('timeupdate', updateSceneTint);
 
 
   
@@ -1254,7 +1074,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     
-    const observeRoot = document.querySelector('.discord-handle') || document.querySelector('.social-icon-container[aria-label="Discord"]');
+    const observeRoot = document.querySelector('.discord-handle') || document.querySelector('.discord-copy-button');
     if (observeRoot) mo.observe(observeRoot, { childList: true, subtree: true, characterData: true });
   } catch(e) {}
 
@@ -1385,7 +1205,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-  let currentAudio = backgroundMusic;
   const notice = document.getElementById('media-notice');
   let noticeTimer;
   function showMediaNotice(message) {
@@ -1412,42 +1231,32 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   if (hasSoftwareRenderer()) showMediaNotice('Renderizado por software');
 
-  let fadeFrame = 0;
-  let previousTime = 0;
-  let reducedThisLoop = false;
+  let volumeFadeTimer;
   function stopVolumeFade() {
-    cancelAnimationFrame(fadeFrame);
+    clearTimeout(volumeFadeTimer);
   }
+
   function fadeVolume(target, duration, announce = false) {
     stopVolumeFade();
-    if (backgroundVideo.dataset.manualAudio || backgroundVideo.dataset.special) return;
-    const start = backgroundVideo.volume;
+    const video = backgroundVideo;
+    if (video.dataset.manualAudio || video.dataset.special) return;
+    const start = video.volume;
+    if (Math.abs(start - target) < .005) return;
     const started = performance.now();
-    function step(now) {
-      const t = Math.min(1, (now - started) / duration);
-      backgroundVideo.volume = start + (target - start) * t * t * (3 - 2 * t);
-      if (t < 1) fadeFrame = requestAnimationFrame(step);
-      else if (announce && !backgroundVideo.muted && backgroundVideo.volume < start - 0.005) {
+    function step() {
+      if (video !== backgroundVideo || video.dataset.manualAudio || video.dataset.special) return;
+      const t = Math.min(1, (performance.now() - started) / duration);
+      setVideoVolume(video, start + (target - start) * t * t * (3 - 2 * t));
+      if (t < 1) volumeFadeTimer = setTimeout(step, 30);
+      else if (announce && !video.muted && video.volume < start - .005) {
         showMediaNotice('Volumen reducido');
       }
     }
-    fadeFrame = requestAnimationFrame(step);
+    volumeFadeTimer = setTimeout(step, 30);
   }
-  document.addEventListener('profileopen', () => fadeVolume(0.22, 1800), { once: true });
-  backgroundVideo.addEventListener('loadstart', () => {
-    stopVolumeFade();
-    previousTime = 0;
-    reducedThisLoop = false;
-  });
-  backgroundVideo.addEventListener('timeupdate', () => {
-    const time = backgroundVideo.currentTime;
-    const wrapped = time < backgroundVideo.duration * 0.2 && previousTime > backgroundVideo.duration * 0.8;
-    previousTime = time;
-    if (!wrapped || reducedThisLoop || !backgroundVideo.loop || backgroundVideo.muted ||
-        backgroundVideo.paused || backgroundVideo.volume <= 0.035) return;
-    reducedThisLoop = true;
-    fadeVolume(0.03, 1200, true);
-  });
+  document.addEventListener('profileopen', () => {
+    if (!replayingBackground) fadeVolume(.22, 1800);
+  }, { once: true });
 
   if (transparencySlider) {
     transparencySlider.addEventListener('input', () => {
@@ -1502,323 +1311,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   
   
-  
-  (function setupProfileAuraFromBackground() {
-    try {
-      const profileBlockEl = document.getElementById('profile-block');
-      if (!profileBlockEl) return;
-
-      
-      let auraEl = profileBlockEl.querySelector('.profile-aura');
-
-      const canvas = document.createElement('canvas');
-      canvas.width = 64;
-      canvas.height = 36;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) return;
-
-      let lastPickedKey = null;
-      let retryTimer = null;
-      let retryCount = 0;
-      let boundBg = null;
-      let bgEventsBound = false;
-
-      function clampByte(v) {
-        return Math.max(0, Math.min(255, v | 0));
-      }
-
-      function rgbToHsl(r, g, b) {
-        r /= 255; g /= 255; b /= 255;
-        const max = Math.max(r, g, b);
-        const min = Math.min(r, g, b);
-        let h = 0, s = 0;
-        const l = (max + min) / 2;
-        const d = max - min;
-        if (d !== 0) {
-          s = d / (1 - Math.abs(2 * l - 1));
-          switch (max) {
-            case r: h = ((g - b) / d) % 6; break;
-            case g: h = (b - r) / d + 2; break;
-            default: h = (r - g) / d + 4; break;
-          }
-          h *= 60;
-          if (h < 0) h += 360;
-        }
-        return { h, s, l };
-      }
-
-      function hslToRgb(h, s, l) {
-        h = (h % 360 + 360) % 360;
-        const c = (1 - Math.abs(2 * l - 1)) * s;
-        const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-        const m = l - c / 2;
-        let rp = 0, gp = 0, bp = 0;
-        if (h < 60)      { rp = c; gp = x; bp = 0; }
-        else if (h < 120){ rp = x; gp = c; bp = 0; }
-        else if (h < 180){ rp = 0; gp = c; bp = x; }
-        else if (h < 240){ rp = 0; gp = x; bp = c; }
-        else if (h < 300){ rp = x; gp = 0; bp = c; }
-        else             { rp = c; gp = 0; bp = x; }
-        return {
-          r: (rp + m) * 255,
-          g: (gp + m) * 255,
-          b: (bp + m) * 255,
-        };
-      }
-
-      function boostVibrance(rgb) {
-        if (!rgb) return null;
-        const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-        
-        const s = Math.max(hsl.s, 0.35);
-        const l = Math.min(0.78, Math.max(hsl.l, 0.28));
-        return hslToRgb(hsl.h, s, l);
-      }
-
-      function applyAura(r, g, b) {
-        profileBlockEl.style.setProperty('--aura-rgb', `${clampByte(r)}, ${clampByte(g)}, ${clampByte(b)}`);
-      }
-
-      function sampleElement(el) {
-        if (!el) return null;
-        const tag = el.tagName;
-        if (tag === 'VIDEO') {
-          if (el.readyState < 2) return null;
-          
-          if (!el.videoWidth || !el.videoHeight) return null;
-        }
-        if (tag === 'IMG') {
-          if (!el.complete) return null;
-          if (!el.naturalWidth || !el.naturalHeight) return null;
-        }
-
-        try {
-          
-          
-          if (!auraEl) auraEl = profileBlockEl.querySelector('.profile-aura');
-
-          const viewW = window.innerWidth || document.documentElement.clientWidth || 1;
-          const viewH = window.innerHeight || document.documentElement.clientHeight || 1;
-
-          let rect = null;
-          try {
-            rect = auraEl ? auraEl.getBoundingClientRect() : null;
-          } catch (e) {
-            rect = null;
-          }
-
-          const left = rect ? Math.max(0, rect.left) : 0;
-          const top = rect ? Math.max(0, rect.top) : 0;
-          const right = rect ? Math.min(viewW, rect.right) : viewW;
-          const bottom = rect ? Math.min(viewH, rect.bottom) : Math.max(1, Math.floor(viewH * 0.35));
-
-          if (tag === 'VIDEO') {
-            const vw = el.videoWidth;
-            const vh = el.videoHeight;
-
-            const sx = Math.max(0, Math.floor((left / viewW) * vw));
-            const sy = Math.max(0, Math.floor((top / viewH) * vh));
-            const sw = Math.max(1, Math.floor(((right - left) / viewW) * vw));
-            const sh = Math.max(1, Math.floor(((bottom - top) / viewH) * vh));
-
-            ctx.drawImage(el, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-          } else {
-            const iw = el.naturalWidth || canvas.width;
-            const ih = el.naturalHeight || canvas.height;
-
-            const sx = Math.max(0, Math.floor((left / viewW) * iw));
-            const sy = Math.max(0, Math.floor((top / viewH) * ih));
-            const sw = Math.max(1, Math.floor(((right - left) / viewW) * iw));
-            const sh = Math.max(1, Math.floor(((bottom - top) / viewH) * ih));
-
-            ctx.drawImage(el, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-          }
-          const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const data = img.data;
-
-          
-          
-          const pixelCount = (data.length / 4) | 0;
-          const candidates = [];
-          const maxTries = 80;
-          const maxCandidates = 16;
-          for (let t = 0; t < maxTries; t++) {
-            const p = (Math.random() * pixelCount) | 0;
-            const i = p * 4;
-            const r = data[i];
-            const g = data[i + 1];
-            const b = data[i + 2];
-            const a = data[i + 3];
-            if (a < 120) continue;
-
-            const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            if (luma < 18 || luma > 245) continue;
-
-            const max = Math.max(r, g, b);
-            const min = Math.min(r, g, b);
-            const chroma = (max - min) / 255;
-            if (chroma < 0.06) continue;
-
-            candidates.push({ r, g, b });
-            if (candidates.length >= maxCandidates) break;
-          }
-
-          if (candidates.length) {
-            const pick = candidates[(Math.random() * candidates.length) | 0];
-            return boostVibrance(pick);
-          }
-
-          
-          let sumR = 0, sumG = 0, sumB = 0, sumW = 0;
-          const step = 4 * 6;
-          for (let i = 0; i < data.length; i += step) {
-            const r = data[i];
-            const g = data[i + 1];
-            const b = data[i + 2];
-            const a = data[i + 3];
-            if (a < 90) continue;
-            const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            const max = Math.max(r, g, b);
-            const min = Math.min(r, g, b);
-            const chroma = (max - min) / 255;
-            const w = 0.35 + chroma * 2.2 + (luma / 255) * 0.55;
-            sumR += r * w;
-            sumG += g * w;
-            sumB += b * w;
-            sumW += w;
-          }
-          if (!sumW) return null;
-          return boostVibrance({ r: sumR / sumW, g: sumG / sumW, b: sumB / sumW });
-        } catch (e) {
-          
-          return null;
-        }
-      }
-
-      function getBgKey(bgEl) {
-        try {
-          if (!bgEl) return '';
-          return bgEl.currentSrc || bgEl.src || bgEl.getAttribute('src') || '';
-        } catch (e) {
-          return '';
-        }
-      }
-
-      function stopRetry() {
-        if (retryTimer) {
-          try { clearTimeout(retryTimer); } catch (e) {}
-          retryTimer = null;
-        }
-        retryCount = 0;
-      }
-
-      function scheduleRetrySoon() {
-        
-        if (retryTimer) return;
-        retryTimer = setTimeout(() => {
-          retryTimer = null;
-          pickOnce();
-        }, 180);
-      }
-
-      function pickOnce() {
-        const bg = document.getElementById('background');
-        if (!bg) return;
-
-        
-        const key = getBgKey(bg);
-        
-        if (lastPickedKey === '__picked__' && key) {
-          lastPickedKey = key;
-          stopRetry();
-          return;
-        }
-        if (key && key === lastPickedKey) return;
-
-        const picked = sampleElement(bg);
-        if (!picked) {
-          
-          if (retryCount < 40) {
-            retryCount++;
-            scheduleRetrySoon();
-          }
-          return;
-        }
-
-        lastPickedKey = key || '__picked__';
-        applyAura(picked.r, picked.g, picked.b);
-        stopRetry();
-      }
-
-      
-
-      
-      function attachVideoOneShot(videoEl) {
-        try {
-          if (!videoEl || videoEl.tagName !== 'VIDEO') return;
-          if (typeof videoEl.requestVideoFrameCallback !== 'function') return;
-          try { videoEl.requestVideoFrameCallback(() => pickOnce()); } catch (e) {}
-        } catch (e) {}
-      }
-
-      function bindToBackgroundElement(bgEl) {
-        try {
-          if (!bgEl || bgEl === boundBg) return;
-          boundBg = bgEl;
-          bgEventsBound = false;
-
-          
-          if (bgEl.tagName === 'VIDEO') {
-            try { ensureBackgroundVideoUnpausable(bgEl); } catch (e) {}
-            if (!bgEventsBound) {
-              bgEventsBound = true;
-              bgEl.addEventListener('loadeddata', pickOnce, { passive: true });
-              bgEl.addEventListener('canplay', pickOnce, { passive: true });
-              bgEl.addEventListener('play', pickOnce, { passive: true });
-            }
-            attachVideoOneShot(bgEl);
-          } else {
-            
-            try { bgEl.addEventListener('load', pickOnce, { passive: true }); } catch (e) {}
-          }
-
-          
-          setTimeout(pickOnce, 30);
-          setTimeout(pickOnce, 220);
-        } catch (e) {}
-      }
-
-      
-      try {
-        const bg = document.getElementById('background');
-        if (bg) {
-          const mo = new MutationObserver(() => {
-            lastPickedKey = null;
-            stopRetry();
-            try { bindToBackgroundElement(document.getElementById('background')); } catch (e) {}
-            setTimeout(pickOnce, 60);
-          });
-          mo.observe(bg, { attributes: true, attributeFilter: ['src'] });
-          try { bindToBackgroundElement(bg); } catch (e) {}
-        }
-      } catch (e) {}
-
-      
-      try {
-        const mo2 = new MutationObserver(() => {
-          try { bindToBackgroundElement(document.getElementById('background')); } catch (e) {}
-        });
-        mo2.observe(document.body, { childList: true, subtree: true });
-      } catch (e) {}
-
-      
-      applyAura(255, 102, 255);
-      pickOnce();
-    } catch (e) {}
-  })();
-
-
-    
     (function ensureDiscordCardCentered(){
       try {
         function moveCardToSocialBlock() {
@@ -1826,7 +1318,6 @@ document.addEventListener('DOMContentLoaded', () => {
           const card = document.querySelector('.discord-card');
           if (!social || !card) return;
           if (card.parentElement === social) return;
-          
           social.appendChild(card);
           card.style.position = 'absolute';
           card.style.left = '50%';
@@ -1846,84 +1337,146 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
   const flower = document.getElementById('rapunzel-flower');
-  const backgroundOverlay = document.getElementById('bg-transition-overlay');
+  const rapunzelClips = ['assets/rapunzel.mp4'];
+  const backgroundFiles = window.profileBackgroundFiles || {};
+  const backgroundIndices = Object.keys(backgroundFiles).map(Number);
+  const catalogKey = '__bgVideoCatalog';
+  const catalog = JSON.stringify(backgroundFiles);
+  const bagKey = '__bgVideoBag';
+  const lastKey = '__bgVideoLastIndex';
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  const blendDuration = 540;
+  const replayVolume = .03;
   let specialRun = null;
-  let cycleAnimation;
-  function getCurrentBackgroundSrc() {
-    return backgroundVideo.src || buildBackgroundSrc(BG_MIN);
+  let switchingBackground = false;
+  let replayingBackground = false;
+  let lastBackgroundTime = 0;
+  let backgroundBag = [];
+  let lastBackgroundIndex;
+
+  try {
+    const storedBag = JSON.parse(sessionStorage.getItem(bagKey));
+    if (sessionStorage.getItem(catalogKey) === catalog && Array.isArray(storedBag)) {
+      backgroundBag = [...new Set(storedBag.map(Number).filter(index => backgroundIndices.includes(index)))];
+    }
+    lastBackgroundIndex = Number(sessionStorage.getItem(lastKey));
+  } catch { /* The list still works when storage is unavailable. */ }
+
+  function nextBackgroundIndex(excluded, avoidFirst) {
+    const available = index => index !== avoidFirst && !excluded.has(index);
+    const next = backgroundBag.find(available);
+    if (next !== undefined) return next;
+
+    backgroundBag = [...backgroundIndices];
+    for (let i = backgroundBag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [backgroundBag[i], backgroundBag[j]] = [backgroundBag[j], backgroundBag[i]];
+    }
+    return backgroundBag.find(available) ?? backgroundBag.find(index => !excluded.has(index));
   }
 
-  function cycleBackgroundVideo() {
-    if (specialRun) return;
-    const next = pickNextBackgroundSrc();
-    backgroundVideo.dataset.bgIndex = String(getLastBackgroundIndex());
-    updateBgIndexDisplay();
-    backgroundVideo.src = next;
-    if (!backgroundVideo.dataset.manualAudio) backgroundVideo.volume = 0.22;
-    backgroundVideo.play().catch(() => {});
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      cycleAnimation?.cancel();
-      cycleAnimation = backgroundOverlay.animate(
-        [{ opacity: 0.75 }, { opacity: 0 }], { duration: 580, easing: 'ease-out' }
-      );
-    }
+  function consumeBackground(index, shown) {
+    backgroundBag = backgroundBag.filter(candidate => candidate !== index);
+    if (shown) lastBackgroundIndex = index;
+    try {
+      sessionStorage.setItem(bagKey, JSON.stringify(backgroundBag));
+      sessionStorage.setItem(catalogKey, catalog);
+      if (shown) sessionStorage.setItem(lastKey, String(index));
+    } catch { /* Keep using the in-memory list. */ }
+  }
+
+  function prepareBackground(video, index) {
+    if (Number(video.dataset.bgIndex) === index) return;
+    video.muted = true;
+    video.dataset.bgIndex = String(index);
+    video.src = 'assets/' + encodeURIComponent(backgroundFiles[index]);
+  }
+
+  function unloadVideo(video) {
+    video.pause();
+    video.removeAttribute('src');
+    delete video.dataset.bgIndex;
+    video.load();
+  }
+
+  function updateBackgroundControls() {
+    const locked = switchingBackground || Boolean(specialRun);
+    const hasBackground = backgroundVideo.hasAttribute('data-active');
+    bgCycleButton.disabled = locked || backgroundIndices.length === 0 || (hasBackground && backgroundIndices.length === 1);
+    flower.disabled = locked || !hasBackground;
   }
 
   function setVideoVolume(video, value) {
     try { video.volume = value; } catch {}
   }
 
-  function playReady(video, run) {
-    // Call play on the original tap, and wait for an advancing frame before fading.
-    const play = video.play().catch(error => {
-      if (run !== specialRun || error.name !== 'NotAllowedError' || video.muted) throw error;
+  async function playVideo(video) {
+    const src = video.src;
+    try {
+      await video.play();
+    } catch (error) {
+      if (error.name !== 'NotAllowedError' || video.muted || video.src !== src) throw error;
       video.muted = true;
-      if (video === backgroundVideo) run.backgroundMutedFallback = true;
-      return video.play();
-    });
+      await video.play();
+    }
+  }
+
+  async function playReady(video) {
+    if (video.error) throw new Error('Video failed to load');
     let timer;
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error('Video not ready')), 5000);
     });
-    return Promise.race([play, timeout]).finally(() => clearTimeout(timer)).then(() => new Promise((resolve, reject) => {
+    try {
+      await Promise.race([playVideo(video), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+
+    await new Promise((resolve, reject) => {
       let frameCallback, deadline;
       const started = video.currentTime;
       const progress = () => !video.paused && video.readyState >= 2 && video.currentTime > started;
       const done = (ok) => {
         clearTimeout(deadline);
+        video.removeEventListener('timeupdate', onTimeUpdate);
+        video.removeEventListener('error', onError);
         if (frameCallback != null) video.cancelVideoFrameCallback?.(frameCallback);
         if (ok) resolve(); else reject(new Error('Video did not advance'));
       };
-      deadline = setTimeout(() => done(progress()), 520);
+      const onTimeUpdate = () => { if (progress()) done(true); };
+      const onError = () => done(false);
+      deadline = setTimeout(() => done(progress()), 700);
+      video.addEventListener('timeupdate', onTimeUpdate);
+      video.addEventListener('error', onError, { once: true });
       if (typeof video.requestVideoFrameCallback === 'function') {
         const onFrame = () => {
           if (progress()) done(true);
           else frameCallback = video.requestVideoFrameCallback(onFrame);
         };
         frameCallback = video.requestVideoFrameCallback(onFrame);
-      } else {
-        video.addEventListener('timeupdate', () => { if (progress()) done(true); }, { once: true });
       }
-    }));
+    });
   }
 
-  function positionFlowerMix(run, amount) {
+  function setSpecialMix(run, amount) {
     run.mix = amount;
-    flowerVideo.style.opacity = String(amount);
-    if (amount >= .5) flowerVideo.dataset.foreground = '1';
-    else delete flowerVideo.dataset.foreground;
+    specialVideo.style.opacity = String(amount);
+    if (amount >= .5) specialVideo.dataset.foreground = '1';
+    else delete specialVideo.dataset.foreground;
     if (run.canSetVolume) {
       setVideoVolume(backgroundVideo, run.volume * (1 - amount));
-      setVideoVolume(flowerVideo, run.volume * amount);
+      setVideoVolume(specialVideo, run.volume * amount);
     }
   }
 
-  function blendFlower(run, target) {
+  function blendVideos(run, target, render, stillPlayable = () => true) {
     run.cancelBlend?.();
     const from = run.mix;
-    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 540;
+    const duration = motionPreference.matches ? 0 : blendDuration;
     if (!duration || from === target) {
-      positionFlowerMix(run, target);
+      if (!stillPlayable()) return Promise.resolve(false);
+      render(target);
       return Promise.resolve(true);
     }
     return new Promise(resolve => {
@@ -1933,40 +1486,187 @@ document.addEventListener('DOMContentLoaded', () => {
         cancelAnimationFrame(frame);
         clearTimeout(deadline);
         run.cancelBlend = null;
-        if (completed) positionFlowerMix(run, target);
+        if (completed) render(target);
         resolve(completed);
       };
       const tick = now => {
+        if (!stillPlayable()) {
+          finish(false);
+          return;
+        }
         const t = Math.min(1, (now - start) / duration);
         const eased = t * t * (3 - 2 * t);
-        positionFlowerMix(run, from + (target - from) * eased);
+        render(from + (target - from) * eased);
         if (t >= 1) finish(true);
         else frame = requestAnimationFrame(tick);
       };
       run.cancelBlend = () => finish(false);
       frame = requestAnimationFrame(tick);
-      deadline = setTimeout(() => finish(true), duration + 80);
+      deadline = setTimeout(() => finish(stillPlayable()), duration + 80);
     });
   }
 
-  function resetFlower(run) {
+  function commitBackground(incoming, outgoing, index) {
+    incoming.loop = true;
+    replayingBackground = false;
+    lastBackgroundTime = incoming.currentTime;
+    incoming.setAttribute('data-active', '');
+    incoming.removeAttribute('data-incoming');
+    incoming.style.removeProperty('opacity');
+    if (outgoing) {
+      outgoing.removeAttribute('data-active');
+      outgoing.id = 'background-next';
+      incoming.id = 'background';
+      backgroundVideo = incoming;
+      standbyVideo = outgoing;
+      unloadVideo(outgoing);
+    }
+
+    consumeBackground(index, true);
+    const display = document.getElementById('bg-index-display');
+    if (display) display.textContent = String(index);
+    updateSceneTint();
+  }
+
+  async function advanceBackground() {
+    if (switchingBackground || specialRun) return;
+    switchingBackground = true;
+    updateBackgroundControls();
+    stopVolumeFade();
+
+    const outgoing = backgroundVideo.hasAttribute('data-active') ? backgroundVideo : null;
+    const incoming = outgoing ? standbyVideo : backgroundVideo;
+    const searched = new Set(outgoing ? [lastBackgroundIndex] : []);
+    const volume = outgoing?.volume ?? .08;
+    const muted = outgoing?.muted ?? false;
+    const manualAudio = outgoing?.dataset.manualAudio;
+    const targetVolume = outgoing && !manualAudio ? .22 : volume;
+    if (manualAudio) incoming.dataset.manualAudio = manualAudio;
+    else delete incoming.dataset.manualAudio;
+
+    try {
+      let index;
+      while ((index = nextBackgroundIndex(searched, lastBackgroundIndex)) !== undefined) {
+        searched.add(index);
+        prepareBackground(incoming, index);
+        setVideoVolume(incoming, outgoing ? 0 : targetVolume);
+        const mixAudio = outgoing && incoming.volume === 0;
+        incoming.muted = muted || Boolean(outgoing && !mixAudio);
+
+        try {
+          await playReady(incoming);
+          if (outgoing) {
+            const mix = { mix: 0 };
+            const render = amount => {
+              mix.mix = amount;
+              incoming.style.opacity = String(amount);
+              if (mixAudio) {
+                setVideoVolume(outgoing, volume * (1 - amount));
+                setVideoVolume(incoming, targetVolume * amount);
+              }
+            };
+            incoming.setAttribute('data-incoming', '');
+            const completed = await blendVideos(mix, 1, render, () => !incoming.error && !incoming.ended);
+            if (!completed) throw new Error('Background interrupted during the fade');
+          }
+        } catch {
+          incoming.removeAttribute('data-incoming');
+          incoming.style.removeProperty('opacity');
+          if (outgoing) setVideoVolume(outgoing, volume);
+          unloadVideo(incoming);
+          consumeBackground(index, false);
+          continue;
+        }
+
+        const handOverMute = outgoing && !mixAudio && !muted;
+        commitBackground(incoming, outgoing, index);
+        setVideoVolume(incoming, targetVolume);
+        if (handOverMute) {
+          incoming.muted = false;
+          playVideo(incoming).catch(() => {});
+        }
+        return;
+      }
+    } finally {
+      switchingBackground = false;
+      updateBackgroundControls();
+      if (!outgoing && incoming.hasAttribute('data-active') && profileBlock.classList.contains('show')) {
+        fadeVolume(.22, 1800);
+      }
+    }
+  }
+
+  function checkBackgroundProgress(video) {
+    if (video !== backgroundVideo || !video.hasAttribute('data-active') ||
+        switchingBackground || !Number.isFinite(video.duration)) return;
+
+    const time = video.currentTime;
+    const restarted = video.loop && lastBackgroundTime > video.duration / 2 && time < video.duration / 4;
+    lastBackgroundTime = time;
+    if (!replayingBackground && restarted) {
+      replayingBackground = true;
+      video.loop = backgroundIndices.length === 1;
+      if (!specialRun && video.volume > replayVolume) fadeVolume(replayVolume, 1200, true);
+    }
+
+    if (!replayingBackground || backgroundIndices.length < 2 || specialRun || document.hidden) return;
+    const remaining = (video.duration - time) / video.playbackRate;
+    if (remaining <= 5 && !standbyVideo.hasAttribute('src')) {
+      const index = nextBackgroundIndex(new Set([lastBackgroundIndex]));
+      prepareBackground(standbyVideo, index);
+    }
+  }
+
+  for (const video of normalVideos) {
+    video.addEventListener('timeupdate', () => checkBackgroundProgress(video));
+    video.addEventListener('seeking', () => checkBackgroundProgress(video));
+    video.addEventListener('ended', () => {
+      if (video === backgroundVideo && !document.hidden) advanceBackground();
+    });
+    video.addEventListener('error', () => {
+      if (video === backgroundVideo && video.hasAttribute('data-active')) advanceBackground();
+    });
+  }
+
+  function resumeBackground() {
+    if (switchingBackground || specialRun || document.hidden || !backgroundVideo.hasAttribute('data-active')) return;
+    if (backgroundVideo.error || backgroundVideo.ended) advanceBackground();
+    else if (backgroundVideo.paused) playVideo(backgroundVideo).catch(() => {});
+  }
+
+  function enableSoundOnGesture(event) {
+    const video = backgroundVideo;
+    if (!event.isTrusted || window.__suspendBgAutoResume || specialRun ||
+        video.dataset.manualAudio || !video.muted || !video.src || video.ended ||
+        (switchingBackground && video.hasAttribute('data-active'))) return;
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    video.muted = false;
+    playVideo(video).catch(() => {});
+  }
+
+  document.addEventListener('visibilitychange', resumeBackground);
+  window.addEventListener('click', enableSoundOnGesture, { capture: true });
+  window.addEventListener('keydown', enableSoundOnGesture, { capture: true });
+  bgCycleButton.addEventListener('click', advanceBackground);
+
+  function resetSpecial(run) {
     if (specialRun !== run) return;
     specialRun = null;
     run.cancelBlend?.();
-    positionFlowerMix(run, 0);
-    flowerVideo.pause();
-    flowerVideo.removeAttribute('src');
-    flowerVideo.load();
+    setSpecialMix(run, 0);
+    unloadVideo(specialVideo);
     setVideoVolume(backgroundVideo, run.volume);
     backgroundVideo.muted = run.muted || run.backgroundMutedFallback;
     delete backgroundVideo.dataset.special;
-    flower.disabled = bgCycleButton.disabled = false;
+    if (replayingBackground && backgroundVideo.volume > replayVolume) fadeVolume(replayVolume, 1200, true);
+    updateBackgroundControls();
   }
 
-  async function finishFlower(run) {
+  async function finishSpecial(run) {
     if (!run || run !== specialRun || run.phase === 'returning') return;
     if (run.phase === 'loading') {
-      resetFlower(run);
+      resetSpecial(run);
+      resumeBackground();
       return;
     }
 
@@ -1974,125 +1674,79 @@ document.addEventListener('DOMContentLoaded', () => {
     run.cancelBlend?.();
     // Resume the same element at its existing time while Rapunzel is still on top.
     if (!run.canSetVolume && !run.muted) backgroundVideo.muted = true;
+    const wasMuted = backgroundVideo.muted;
     try {
-      await playReady(backgroundVideo, run);
+      await playReady(backgroundVideo);
     } catch { /* Let the normal background retry if resuming failed. */ }
+    run.backgroundMutedFallback = !wasMuted && backgroundVideo.muted;
     if (!run.canSetVolume && !run.muted) {
-      flowerVideo.muted = true;
+      specialVideo.muted = true;
       backgroundVideo.muted = false;
     }
-    await blendFlower(run, 0);
-    resetFlower(run);
-    if (backgroundVideo.paused) backgroundVideo.play().catch(() => {});
+    await blendVideos(run, 0, amount => setSpecialMix(run, amount));
+    resetSpecial(run);
+    resumeBackground();
+  }
+
+  function waitForRapunzelEnd(lastClip) {
+    return new Promise(resolve => {
+      function complete() {
+        specialVideo.removeEventListener('ended', complete);
+        specialVideo.removeEventListener('error', complete);
+        specialVideo.removeEventListener('timeupdate', checkReturn);
+        resolve();
+      }
+      function checkReturn() {
+        const remaining = (specialVideo.duration - specialVideo.currentTime) / specialVideo.playbackRate;
+        if (remaining < .78) complete();
+      }
+      if (specialVideo.ended || specialVideo.error) return complete();
+      specialVideo.addEventListener('ended', complete);
+      specialVideo.addEventListener('error', complete);
+      // Only the final clip fades back to the original background.
+      if (lastClip) specialVideo.addEventListener('timeupdate', checkReturn);
+    });
   }
 
   flower.addEventListener('click', async () => {
-    if (specialRun) return;
+    if (specialRun || switchingBackground || !backgroundVideo.hasAttribute('data-active')) return;
     const run = {
       phase: 'loading', mix: 0, volume: backgroundVideo.volume, muted: backgroundVideo.muted,
       backgroundMutedFallback: false
     };
     specialRun = run;
-    flower.disabled = bgCycleButton.disabled = true;
+    updateBackgroundControls();
     stopVolumeFade();
-    cycleAnimation?.cancel();
     backgroundVideo.dataset.special = 'rapunzel';
-    setVideoVolume(flowerVideo, 0);
-    run.canSetVolume = flowerVideo.volume === 0;
-    flowerVideo.muted = run.muted;
-    flowerVideo.src = 'assets/rapunzel.mp4';
+    setVideoVolume(specialVideo, 0);
+    run.canSetVolume = specialVideo.volume === 0;
+    specialVideo.muted = run.muted;
     try {
-      await playReady(flowerVideo, run);
-      if (specialRun !== run || run.phase !== 'loading') return;
-      run.phase = 'entering';
-      if (!run.canSetVolume && !flowerVideo.muted) backgroundVideo.muted = true;
-      if (await blendFlower(run, 1) && run.phase === 'entering') {
-        backgroundVideo.pause();
-        run.phase = 'playing';
+      for (const [index, src] of rapunzelClips.entries()) {
+        specialVideo.src = src;
+        try {
+          await playReady(specialVideo);
+        } catch {
+          specialVideo.pause();
+          continue;
+        }
+        if (run.phase === 'loading') {
+          run.phase = 'entering';
+          if (!run.canSetVolume && !specialVideo.muted) backgroundVideo.muted = true;
+          await blendVideos(run, 1, amount => setSpecialMix(run, amount));
+          backgroundVideo.pause();
+          run.phase = 'playing';
+        }
+        await waitForRapunzelEnd(index === rapunzelClips.length - 1);
       }
-    } catch {
-      finishFlower(run);
+    } finally {
+      await finishSpecial(run);
     }
   });
-  flowerVideo.addEventListener('timeupdate', () => {
-    const run = specialRun;
-    // Begin the return while the end of the clip is still moving.
-    if (run?.phase === 'playing' &&
-        (flowerVideo.duration - flowerVideo.currentTime) / flowerVideo.playbackRate < .78) finishFlower(run);
-  });
-  flowerVideo.addEventListener('ended', () => finishFlower(specialRun));
-  flowerVideo.addEventListener('error', () => finishFlower(specialRun));
 
+  window.__bgIsVideo = true;
+  advanceBackground();
 
-  function switchTheme(videoSrc, audio, themeClass, overlay = null, overlayOverProfile = false) {
-    let primaryColor = '#00CED1';
-    document.documentElement.style.setProperty('--primary-color', primaryColor);
-    const hexToRgb = (hex) => {
-      const cleanHex = hex.replace('#', '');
-      const value = cleanHex.length === 3
-        ? cleanHex.split('').map((char) => char + char).join('')
-        : cleanHex;
-      const number = parseInt(value, 16);
-      return {
-        r: (number >> 16) & 255,
-        g: (number >> 8) & 255,
-        b: number & 255,
-      };
-    };
-    const accent = hexToRgb(primaryColor);
-    try {
-      document.body.style.setProperty('--accent-r', String(accent.r));
-      document.body.style.setProperty('--accent-g', String(accent.g));
-      document.body.style.setProperty('--accent-b', String(accent.b));
-    } catch (e) {}
-
-    gsap.to(backgroundVideo, {
-      opacity: 0,
-      duration: 0.5,
-      ease: 'power2.in',
-      onComplete: () => {
-        backgroundVideo.src = videoSrc; 
-
-        if (currentAudio) {
-          currentAudio.pause();
-          currentAudio.currentTime = 0;
-        }
-        currentAudio = audio;
-        currentAudio.volume = backgroundVideo.volume;
-        currentAudio.muted = backgroundVideo.muted;
-        currentAudio.play().catch(err => console.error("Failed to play theme music:", err));
-
-                            document.body.classList.add('home-theme');
-
-        gsap.to(backgroundVideo, {
-          opacity: 1,
-          duration: 0.5,
-          ease: 'power2.out',
-          onComplete: () => {
-            profileContainer.classList.remove('orbit');
-            void profileContainer.offsetWidth;
-            profileContainer.classList.add('orbit');
-          }
-        });
-      }
-    });
-  }
-
-
-  if (homeButton) {
-    homeButton.addEventListener('click', () => {
-      switchTheme(getCurrentBackgroundSrc(), backgroundMusic, 'home-theme');
-    });
-    homeButton.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      switchTheme(getCurrentBackgroundSrc(), backgroundMusic, 'home-theme');
-    });
-  }
-
-  bgCycleButton.addEventListener('click', cycleBackgroundVideo);
-
-
- 
   function handleTilt(e, element) {
     const rect = element.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
@@ -2271,13 +1925,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
   typeWriterStart();
-  updateBgIndexDisplay();
 });
 
 
 document.addEventListener('DOMContentLoaded', () => {
   try {
-    const discordContainer = document.querySelector('.social-icon-container[aria-label="Discord"]');
+    const discordContainer = document.querySelector('.discord-copy-button');
     if (discordContainer) {
       const globalHandle = document.getElementById('discord-handle-global');
       if (globalHandle) {
@@ -2427,12 +2080,68 @@ function restoreHandleInnerInline() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  const nameButton = document.querySelector('.handle-name[data-copy-discord]');
+  const notice = document.getElementById('discord-copy-status');
+  if (!nameButton || !notice) return;
+
+  let noticeTimeout;
+  let copyAttempt = 0;
+  let pulse;
+  let activeButton;
+  for (const button of document.querySelectorAll('button[data-copy-discord]')) {
+    button.addEventListener('click', async () => {
+      const attempt = ++copyAttempt;
+      clearTimeout(noticeTimeout);
+      activeButton?.removeAttribute('data-copy-result');
+      notice.textContent = '';
+      let copied = false;
+      const username = nameButton.dataset.copyDiscord;
+
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(username);
+          copied = true;
+        } else {
+          const field = document.createElement('textarea');
+          field.value = username;
+          field.readOnly = true;
+          field.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+          document.body.append(field);
+          try {
+            field.select();
+            copied = document.execCommand('copy');
+          } finally {
+            field.remove();
+            button.focus({ preventScroll: true });
+          }
+        }
+      } catch {
+        // The confirmation depends on the browser granting clipboard access.
+      }
+
+      if (attempt !== copyAttempt) return;
+      if (copied && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        pulse?.cancel();
+        pulse = button.animate(
+          [{ scale: 1 }, { scale: .97, offset: .22 }, { scale: 1.04, offset: .55 }, { scale: 1 }],
+          { duration: 380, easing: 'ease-out' }
+        );
+      }
+      notice.textContent = copied ? 'Usuario copiado' : 'No se pudo copiar';
+      button.dataset.copyResult = copied ? 'success' : 'failure';
+      activeButton = button;
+      noticeTimeout = setTimeout(() => button.removeAttribute('data-copy-result'), 800);
+    });
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
   const STATUS_API = 'https://apifracapi.koyeb.app/';
   const card = document.getElementById('discord-handle-global');
   if (!card) return;
 
   const avatar = card.querySelector('.handle-avatar');
-  const name = card.querySelector('.handle-name');
+  const name = card.querySelector('.handle-name-text');
   const activity = card.querySelector('.handle-activity');
   const status = card.querySelector('.handle-status');
   const album = card.querySelector('.handle-album-art');
@@ -2536,20 +2245,23 @@ async function cargarVisitasReales() {
 
   try {
     const respuesta = await fetch('/api/contador');
-    const datos = await respuesta.json();
 
     if (!respuesta.ok) {
-      throw new Error(datos?.error || 'Falló la petición del contador');
+      throw new Error(`Falló la petición del contador (HTTP ${respuesta.status})`);
     }
 
+    const datos = await respuesta.json();
     const totalValue = datos.total == null ? NaN : Number(datos.total);
 
-    if (Number.isFinite(totalValue)) {
-      contadorElemento.textContent = totalValue.toLocaleString('es-ES');
-      contadorElemento.parentElement.dataset.ready = 'true';
+    if (!Number.isSafeInteger(totalValue) || totalValue < 0) {
+      throw new Error('Total de visitas no válido');
     }
+    contadorElemento.textContent = totalValue.toLocaleString('es-ES');
   } catch (error) {
     console.error('Error cargando visitas:', error);
+    contadorElemento.textContent = 'Error';
+  } finally {
+    contadorElemento.parentElement.dataset.ready = 'true';
   }
 }
 

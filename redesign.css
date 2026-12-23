@@ -37,10 +37,23 @@ body::before {
     linear-gradient(180deg, rgba(5, 6, 9, 0.12), rgba(5, 6, 9, 0.32));
 }
 
-#background, #rapunzel-background {
-  object-fit: cover !important;
-  filter: brightness(0.73) saturate(0.88) !important;
+.background-layer,
+#rapunzel-background {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  filter: brightness(.73) saturate(.88);
 }
+
+.background-layer { z-index: 1; }
+.background-layer[data-active] { opacity: 1; }
+.background-layer[data-incoming] { z-index: 2; }
+#rapunzel-background { z-index: 3; }
 
 .container {
   min-height: 100svh;
@@ -83,6 +96,15 @@ body::before {
   content: none !important;
   animation: none !important;
   box-shadow: none !important;
+}
+
+body:has(#background[data-special="rapunzel"]) #profile-block {
+  --profile-detail-opacity: .18;
+}
+
+#profile-block :is(.profile-container, .profile-footer, .badge-container:not(:has(#rapunzel-flower))) {
+  opacity: var(--profile-detail-opacity, 1) !important;
+  transition: opacity 540ms ease, transform 600ms ease !important;
 }
 
 #profile-block .profile-header {
@@ -177,7 +199,8 @@ body::before {
 
 #profile-block #profile-name {
   color: var(--scene-tint, #e1dbe5) !important;
-  transition: color 700ms ease-in-out !important;
+  opacity: var(--profile-detail-opacity, 1) !important;
+  transition: color 700ms ease-in-out, opacity 540ms ease !important;
   font-family: "Trade Winds", cursive !important;
   font-size: clamp(24px, 5vw, 32px) !important;
   font-weight: 400 !important;
@@ -193,13 +216,18 @@ body::before {
 }
 
 #profile-block .badge-group {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
   gap: 8px !important;
+  max-width: none;
 }
 
 #profile-block .badge-container:has(#rapunzel-flower) {
+  width: 44px !important;
   grid-template: 100% / 100%;
 }
 #rapunzel-flower {
+  position: relative;
   display: grid;
   place-items: center;
   width: 42px;
@@ -212,26 +240,110 @@ body::before {
   justify-self: center;
   align-self: center;
   touch-action: manipulation;
+  overflow: visible;
 }
 .flower-petals {
   display: block;
-  width: clamp(24px, 5vw, 32px);
+  width: clamp(29px, 5vw, 37px);
   height: auto;
   overflow: visible;
-}
-.flower-light {
-  opacity: 0;
-  transform-box: fill-box;
   transform-origin: center;
-  transform: scale(.06);
-  transition: transform 620ms cubic-bezier(.16, .7, .36, 1), opacity 220ms ease;
-  pointer-events: none;
+  transition: transform 650ms cubic-bezier(.22,.7,.25,1);
 }
-#rapunzel-flower:is(:hover, :focus-visible):enabled .flower-light {
-  transform: scale(1.15);
+.flower-light { pointer-events: none; }
+.flower-tip { opacity: 0; }
+.flower-vein-warmth { stroke: #ffba37; stroke-width: 46; opacity: .76; }
+.flower-vein-core { stroke: #fff2ae; stroke-width: 18; }
+.flower-vein-branch { stroke: #ffe797; stroke-width: 16; opacity: .88; }
+.flower-vein-front {
+  stroke: #fffbe1;
+  stroke-width: 34;
+  stroke-dasharray: 17 100;
+  stroke-dashoffset: 17;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(video[data-special="rapunzel"]) #rapunzel-flower,
+  #rapunzel-flower:focus-visible:enabled {
+    --petal-travel: flower-light-travel;
+    --petal-arrival: flower-tip-flash;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #rapunzel-flower:hover:enabled {
+      --petal-travel: flower-light-travel;
+      --petal-arrival: flower-tip-flash;
+    }
+  }
+  .flower-vein-front, .flower-tip {
+    animation-duration: 2300ms;
+    animation-timing-function: cubic-bezier(.36,.1,.38,.95);
+    animation-iteration-count: infinite;
+    animation-delay: calc(var(--vein-order) * 90ms);
+  }
+  .flower-vein-front { animation-name: var(--petal-travel, none); }
+  .flower-tip { animation-name: var(--petal-arrival, none); }
+  @keyframes flower-light-travel {
+    0% { stroke-dashoffset: 17; opacity: 0; }
+    12% { opacity: 1; }
+    72% { stroke-dashoffset: -100; opacity: 1; }
+    90%, 100% { stroke-dashoffset: -100; opacity: 0; }
+  }
+  @keyframes flower-tip-flash {
+    0%, 49%, 88%, 100% { opacity: 0; }
+    67% { opacity: 1; }
+  }
+}
+.flower-vein {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  transition: stroke-dashoffset 650ms cubic-bezier(.4,0,.4,1), opacity 550ms ease;
+  transition-delay: calc((5 - var(--vein-order)) * 25ms);
+}
+#rapunzel-flower:focus-visible:enabled .flower-petals { transform: scale(1.45); }
+#rapunzel-flower:focus-visible:enabled .flower-vein {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transition-duration: 1250ms, 260ms;
+  transition-delay: calc(var(--vein-order) * 90ms);
+}
+.rapunzel-hair {
+  position: fixed;
+  z-index: 15;
+  width: min(49vw, 74vh, 760px);
+  height: min(59vh, 43vw, 660px);
+  pointer-events: none;
+  user-select: none;
+  transition: none;
+}
+.rapunzel-hair--lower { bottom: 0; left: 0; }
+.rapunzel-hair--upper {
+  top: 0;
+  right: 0;
+  width: min(43vw, 69vh, 720px);
+  height: min(67vh, 48vw, 690px);
+  transform: rotate(180deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  #rapunzel-flower:hover:enabled .flower-petals { transform: scale(1.45); }
+  #rapunzel-flower:hover:enabled .flower-vein {
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transition-duration: 1250ms, 260ms;
+    transition-delay: calc(var(--vein-order) * 90ms);
+  }
+}
+#rapunzel-flower:disabled { opacity: 1; cursor: default; }
+body:has(video[data-special="rapunzel"]) .flower-vein {
+  stroke-dashoffset: 0;
   opacity: 1;
 }
-#rapunzel-flower:disabled, #bg-cycle-button:disabled { opacity: .42; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  #rapunzel-flower .flower-petals,
+  #rapunzel-flower .flower-vein { transition: none !important; }
+  #rapunzel-flower .flower-petals { transform: none !important; }
+}
+#bg-cycle-button:disabled { opacity: .42; cursor: default; }
 #rapunzel-flower:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;
@@ -255,20 +367,9 @@ body::before {
   transition: opacity 240ms ease;
 }
 #media-notice.visible { opacity: 1; }
-#rapunzel-background {
-  position: fixed;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-position: center;
-  z-index: 2;
-  opacity: 0;
-  pointer-events: none;
-}
-
 #profile-block .badge-container {
-  width: 37px !important;
+  flex: 0 0 auto;
+  width: 32px !important;
   height: 37px !important;
   padding: 0 !important;
   display: grid !important;
@@ -423,6 +524,39 @@ body::before {
   letter-spacing: -0.01em !important;
 }
 
+#profile-block .handle-name[data-copy-discord] {
+  display: inline-grid;
+  justify-items: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: inherit;
+}
+
+.handle-name > :is(.handle-name-text, .handle-copy-text) {
+  grid-area: 1 / 1;
+  transition: opacity 180ms ease;
+}
+
+.handle-copy-text {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .handle-name:hover .handle-name-text { opacity: 0; }
+  .handle-name:hover .handle-copy-text { opacity: 1; }
+}
+
+#discord-copy-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 #profile-block .handle-activity,
 #profile-block .handle-status-text {
   color: var(--muted) !important;
@@ -474,7 +608,7 @@ body::before {
 }
 
 #profile-block .footer-social-vertical > a,
-#profile-block .footer-social-center > a,
+#profile-block .footer-social-center > :is(a, .discord-copy-button),
 #profile-block .footer-social-spotify,
 #profile-block .footer-social-steam {
   position: static !important;
@@ -788,15 +922,31 @@ body.intro-opening #profile-block:not(.show) { opacity: 0 !important; pointer-ev
 }
 
 #profile-block .footer-social-vertical > a,
-#profile-block .footer-social-center > a,
+#profile-block .footer-social-center > :is(a, .discord-copy-button),
 #profile-block .footer-social-spotify,
 #profile-block .footer-social-steam {
   transition: opacity .2s ease, transform .2s ease !important;
 }
 #profile-block .footer-social-vertical > a:hover,
-#profile-block .footer-social-center > a:hover {
+#profile-block .footer-social-center > :is(a, .discord-copy-button):hover {
   opacity: .8 !important;
   transform: translateY(var(--icon-lift)) !important;
+}
+
+#profile-block .footer-social-center > .discord-copy-button {
+  background: transparent;
+}
+
+#profile-block :is(.handle-name[data-copy-discord], .footer-social-center > .discord-copy-button) {
+  transition: filter 240ms ease, opacity 200ms ease, transform 200ms ease !important;
+}
+
+#profile-block [data-copy-result="success"] {
+  filter: drop-shadow(0 0 5px rgb(161 174 255 / 90%));
+}
+
+#profile-block [data-copy-result="failure"] {
+  filter: drop-shadow(0 0 5px rgb(255 122 131 / 80%));
 }
 
 #profile-block #roblox-card .roblox-stats:empty {
@@ -808,7 +958,7 @@ body.intro-opening #profile-block:not(.show) { opacity: 0 !important; pointer-ev
 @media (prefers-reduced-motion: reduce) {
   #intro-text .rainbow-text, .profile-credit .rainbow-text { animation: none !important; }
   #profile-block .footer-social-vertical > a,
-  #profile-block .footer-social-center > a { transition: none !important; }
+  #profile-block .footer-social-center > :is(a, .discord-copy-button) { transition: none !important; }
 }
 
 a,
@@ -836,9 +986,6 @@ button:focus-visible {
 #profile-block #discord-handle-global.is-idle .handle-activity { display: none !important; }
 
 @media (max-width: 520px) {
-  #profile-block .badge-container:has(#rapunzel-flower) {
-    min-width: 40px;
-  }
   #profile-block .profile-header {
     gap: 6px !important;
     margin-inline: -14px !important;
@@ -876,6 +1023,13 @@ button:focus-visible {
     gap: 10px !important;
   }
 
+}
+
+@media (max-width: 360px) {
+  #profile-block .name-and-badges .badge-box {
+    justify-self: start;
+    min-width: max-content;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
