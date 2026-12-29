@@ -3,5 +3,6 @@ window.profileBackgroundFiles = {
   "2": "background2.mp4",
   "4": "background4.mp4",
   "5": "background5.mp4",
-  "6": "background6.mp4"
+  "7": "background7.mp4",
+  "8": "background8.mp4"
 };

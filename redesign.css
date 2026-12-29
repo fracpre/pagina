@@ -250,6 +250,29 @@ body:has(#background[data-special="rapunzel"]) #profile-block {
   transform-origin: center;
   transition: transform 650ms cubic-bezier(.22,.7,.25,1);
 }
+#rapunzel-flower.bear-visit:enabled .flower-petals { opacity: 0; }
+#rapunzel-flower.bear-visit:enabled::before,
+#rapunzel-flower.bear-visit:enabled::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+}
+#rapunzel-flower.bear-visit:enabled::before {
+  width: 44px;
+  height: 44px;
+  background: url("assets/oso.png") center / cover;
+  box-shadow: 0 2px 6px #0005;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #rapunzel-flower.bear-visit:enabled::after {
+    width: 20px;
+    height: 20px;
+    right: -5px;
+    bottom: -3px;
+    background: url("assets/oso.gif") center / contain no-repeat;
+  }
+}
 .flower-light { pointer-events: none; }
 .flower-tip { opacity: 0; }
 .flower-vein-warmth { stroke: #ffba37; stroke-width: 46; opacity: .76; }
@@ -677,7 +700,7 @@ body:has(video[data-special="rapunzel"]) .flower-vein {
   padding: 2px 0 !important;
   border: 0 !important;
   background: transparent !important;
-  color: rgba(255, 255, 255, 0.6) !important;
+  color: rgba(255, 255, 255, .76) !important;
   font-size: 10px !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -722,26 +745,25 @@ body:has(video[data-special="rapunzel"]) .flower-vein {
   text-shadow: none;
 }
 
-body.intro-active .profile-credit,
-body.intro-opening .profile-credit,
-body.signature-in-flight .profile-credit,
-#intro-overlay.signature-departed #intro-text {
+.profile-credit > span {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+body.intro-active .profile-credit:not(.in-transit),
+body.intro-opening .profile-credit:not(.in-transit),
+#intro-overlay.signature-departed .rainbow-text {
   visibility: hidden;
 }
 
-.signature-flight {
-  position: fixed;
-  inset: 0;
+.profile-credit.in-transit {
   z-index: 10001;
-  pointer-events: none;
-  user-select: none;
 }
-.signature-flight > span {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: max-content;
-  white-space: pre;
+
+#intro-overlay.signature-departed #intro-text {
+  opacity: 1;
+  translate: none;
+  transition: none !important;
 }
 
 #profile-block:has(.roblox-tooltip-anchor:is(:hover, :focus-within)) #visitor-counter {
@@ -764,54 +786,6 @@ body.signature-in-flight .profile-credit,
   top: auto !important;
   z-index: 40 !important;
   padding: 0 !important;
-}
-
-#bg-cycle-button {
-  min-width: 112px !important;
-  height: 42px !important;
-  padding: 0 13px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 9px !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  border-radius: 999px !important;
-  background: rgba(15, 17, 22, 0.56) !important;
-  color: rgba(255, 255, 255, 0.86) !important;
-  font-size: 12px !important;
-  font-weight: 550 !important;
-  letter-spacing: 0 !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2) !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
-}
-
-#bg-cycle-button:hover {
-  transform: translateY(-2px) !important;
-  background: rgba(32, 35, 44, 0.78) !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
-}
-
-.bg-cycle-symbol {
-  font-size: 17px !important;
-  line-height: 1 !important;
-  color: rgba(255, 255, 255, 0.8) !important;
-}
-
-.bg-cycle-label {
-  color: rgba(255, 255, 255, 0.7) !important;
-}
-
-#bg-index-display {
-  min-width: 19px !important;
-  height: 19px !important;
-  display: grid !important;
-  place-items: center !important;
-  border-radius: 50% !important;
-  background: rgba(255, 255, 255, 0.11) !important;
-  color: #fff !important;
-  font-size: 10px !important;
-  line-height: 1 !important;
 }
 
 #intro-overlay {
@@ -880,23 +854,6 @@ body.intro-opening #profile-block:not(.show) { opacity: 0 !important; pointer-ev
   bottom: max(16px, env(safe-area-inset-bottom)) !important;
   transform: none !important;
 }
-#bg-cycle-button {
-  min-width: 42px !important;
-  width: 42px !important;
-  height: 42px !important;
-  padding: 0 !important;
-  gap: 0 !important;
-  background: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-}
-#bg-cycle-button .bg-cycle-label { display: none !important; }
-#bg-cycle-button #bg-index-display {
-  display: none !important;
-}
-#bg-cycle-button:hover { background: rgba(12,15,20,.32) !important; }
-
 #profile-block .handle-inner { align-items: center !important; min-height: 66px !important; }
 #profile-block .handle-avatar-wrap {
   position: relative !important;
@@ -1031,9 +988,7 @@ body.intro-opening #profile-block:not(.show) { opacity: 0 !important; pointer-ev
 #profile-block #roblox-card .roblox-stats:empty {
   display: none !important;
 }
-@media (max-width: 600px) {
-  #bg-cycle-button { min-width: 38px !important; width: 38px !important; height: 38px !important; }
-}
+
 @media (prefers-reduced-motion: reduce) {
   #intro-text .rainbow-text, .profile-credit .rainbow-text { animation: none !important; }
   #profile-block .footer-social-vertical > a,
@@ -1265,4 +1220,134 @@ button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   #media-notice, #media-notice.visible { transform: translateX(-50%); transition: opacity 100ms linear; }
   #profile-block #profile-name::after, .track-halo, .track-face::after { transition: none; }
+}
+
+/* Shadow stays behind the lettering, with no rectangular surface. */
+body.home-theme #profile-block::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: -18% -13%;
+  mask: none;
+  padding: 0;
+  filter: none;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse, #060711 0%, #080914ba 38%, transparent 71%);
+  opacity: var(--local-shade, .12);
+  will-change: auto;
+  transition: opacity 680ms ease;
+}
+body.home-theme:has(#background[data-special]) #profile-block::before { opacity: 0; }
+.profile-credit:not(.in-transit) .rainbow-text {
+  filter: drop-shadow(0 0 4px var(--signature-light, transparent));
+  transition: filter 900ms ease;
+}
+body.cinema #profile-block, body.cinema .profile-credit {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.profile-credit { transition: opacity 420ms ease; }
+body.home-theme { touch-action: manipulation; }
+.controls { align-items: center; gap: 0; }
+.controls button[hidden], .controls #bg-cycle-button[hidden] { display: none !important; }
+.controls button, .controls #bg-cycle-button {
+  display: grid !important;
+  place-items: center;
+  padding: 0 !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  border-radius: 50%;
+  color: white !important;
+  opacity: .63;
+  transition: opacity .24s ease, background-color .24s ease, transform .24s ease;
+}
+.controls button svg, .controls #bg-cycle-button svg {
+  display: block !important;
+  width: 19px !important;
+  height: 19px !important;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+  filter: drop-shadow(0 1px 2px #03030b);
+}
+.controls .on, .controls .is-on .off { display: none; }
+.controls .is-on .on { display: inline; }
+.controls button:disabled { opacity: .32; }
+.controls button:focus-visible, .controls #bg-cycle-button:focus-visible {
+  opacity: 1;
+  background: #10131d66 !important;
+}
+@media (hover: hover) {
+  .controls button:enabled:hover, .controls #bg-cycle-button:enabled:hover {
+    opacity: 1;
+    background: #10131d55 !important;
+    transform: translateY(-2px);
+  }
+}
+.sound-control { position: relative; }
+.volume-pop {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 0 3px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms ease, visibility 180ms;
+}
+.volume-pop input {
+  display: block;
+  box-sizing: content-box;
+  width: 94px;
+  height: 20px;
+  padding: 5px 12px;
+  margin: 0;
+  accent-color: white;
+  background: #0c0d16ac;
+  border-radius: 18px;
+}
+.sound-control:focus-within .volume-pop { visibility: visible; opacity: 1; }
+@media (hover: hover) {
+  .sound-control:focus-within:not(:hover):not(:has(:focus-visible, input:focus)) .volume-pop { visibility: hidden; opacity: 0; }
+  .sound-control:hover .volume-pop { visibility: visible; opacity: 1; }
+}
+body.cinema .controls > :not(#close-cinema) { display: none !important; }
+body.cinema .controls { pointer-events: none; }
+body.cinema #close-cinema { pointer-events: auto; }
+#profile-block .handle-name { position: relative; }
+#profile-block .handle-name::before { content: ""; position: absolute; inset: -7px 0; }
+@media (max-width: 600px) {
+  .controls { right: max(6px, env(safe-area-inset-right)) !important; bottom: max(5px, env(safe-area-inset-bottom)) !important; }
+  #profile-block .badge-container a { position: relative; }
+  #profile-block .badge-container a::before { content: ""; position: absolute; inset: -9px -2px; }
+}
+@media (max-width: 375px) {
+  .profile-credit { inset-inline: 8px 138px; }
+}
+@media (orientation: portrait) and (max-width: 900px) {
+  .background-layer { object-position: var(--focus-x, 50%) 50%; }
+}
+@media (max-height: 390px) {
+  #profile-block, #profile-block.show {
+    top: 46% !important;
+    padding-block: 4px !important;
+    gap: 4px !important;
+  }
+  #profile-block .profile-container, #profile-block .profile-picture {
+    width: 68px !important; height: 68px !important;
+  }
+  #profile-block .footer-bottom { gap: 2px !important; }
+  .profile-credit { bottom: max(6px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .controls button, body.home-theme #profile-block::before, .profile-credit, .profile-credit:not(.in-transit) .rainbow-text,
+  #profile-block, #profile-block.show, #profile-block.profile-appear { transition: none !important; }
 }

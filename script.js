@@ -1,5 +1,30 @@
 let hasUserInteracted = false;
 
+// Keep the brand readable while the domain suffix types itself back in.
+(() => {
+  const title = document.title;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let timer;
+  function resetTitle() {
+    clearTimeout(timer);
+    document.title = title;
+    if (document.hidden || motion.matches) return;
+    let length = title.length;
+    let direction = -1;
+    function tick() {
+      length += direction;
+      document.title = length === title.length ? title : title.slice(0, length) + '▏';
+      if (length === 4) direction = 1;
+      if (length === title.length) direction = -1;
+      timer = setTimeout(tick, length === title.length ? 6500 : length === 4 ? 700 : 230);
+    }
+    timer = setTimeout(tick, 4200);
+  }
+  document.addEventListener('visibilitychange', resetTitle);
+  motion.addEventListener('change', resetTitle);
+  resetTitle();
+})();
+
 
 (function feb8FooterFireworks(){
   try {
@@ -652,7 +677,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const socialIcons = document.querySelectorAll('.social-icon');
   const badges = document.querySelectorAll('.badge');
 
-  const controlsBar = document.querySelector('.controls');
+  const portrait = matchMedia('(orientation: portrait) and (max-width: 900px)');
 
   
   const cursor = document.querySelector('.custom-cursor');
@@ -682,7 +707,9 @@ document.addEventListener('DOMContentLoaded', () => {
   sampleCanvas.width = 16;
   sampleCanvas.height = 9;
   const sampleContext = sampleCanvas.getContext('2d', { willReadFrequently: true });
+  const credit = document.querySelector('.profile-credit');
   const sceneHistory = [];
+  let shade = .12;
   let lastSample = -Infinity;
   let previousTint = null, sampledVideo = null;
 
@@ -690,15 +717,26 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!sampleContext || document.hidden || video.readyState < 2) return;
     let pixels;
     try {
-      sampleContext.drawImage(video, 0, 0, 16, 9);
+      // Match object-fit: cover so off-screen highlights don't tint the profile.
+      const scale = Math.max(innerWidth / video.videoWidth, innerHeight / video.videoHeight);
+      const w = innerWidth / scale, h = innerHeight / scale;
+      const focus = portrait.matches ? portraitFocus[video.dataset.bgIndex] ?? 50 : 50;
+      sampleContext.drawImage(video, (video.videoWidth - w) * focus / 100,
+        (video.videoHeight - h) / 2, w, h, 0, 0, 16, 9);
       pixels = sampleContext.getImageData(0, 0, 16, 9).data;
     } catch { return; }
 
     const sums = [0, 0, 0];
-    let weight = 0;
+    let weight = 0, centralLight = 0, count = 0;
     for (let i = 0; i < pixels.length; i += 4) {
       const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
       const light = 0.213 * r + 0.715 * g + 0.072 * b;
+      // Only the part behind the profile, in the same 16 x 9 sample.
+      const x = (i / 4) % 16, y = Math.floor(i / 64);
+      if (x >= 5 && x <= 10 && y >= 2 && y <= 6) {
+        centralLight += light;
+        count++;
+      }
       if (light < 18 || light > 237) continue;
       const chroma = Math.max(r, g, b) - Math.min(r, g, b);
       const w = 0.5 + 3 * (chroma / 100) ** 2;
@@ -706,6 +744,11 @@ document.addEventListener('DOMContentLoaded', () => {
       sums[1] += g * w;
       sums[2] += b * w;
       weight += w;
+    }
+    const nextShade = Math.min(.54, Math.max(.04, (centralLight / count - 50) / 320));
+    if (Math.abs(nextShade - shade) > .035) {
+      shade = nextShade;
+      profileBlock.style.setProperty('--local-shade', shade.toFixed(3));
     }
     if (weight < 14) return;
     return sums.map(sum => sum / weight);
@@ -715,6 +758,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (previousTint && tint.every((v, i) => Math.abs(v - previousTint[i]) < 5)) return;
     profileName.style.setProperty('--scene-fade', duration + 'ms');
     profileName.style.setProperty('--scene-tint', 'rgb(' + tint.join(' ') + ')');
+    credit?.style.setProperty('--signature-light', 'rgb(' + tint.join(' ') + ' / .58)');
     previousTint = tint;
   }
 
@@ -1071,6 +1115,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (video !== backgroundVideo || video.dataset.manualAudio || video.dataset.special) return;
       const t = Math.min(1, (performance.now() - started) / duration);
       setVideoVolume(video, start + (target - start) * t * t * (3 - 2 * t));
+      if (!specialRun) level.value = Math.round(video.volume * 100);
       if (t < 1) volumeFadeTimer = setTimeout(step, 30);
       else if (announce && !video.muted && video.volume < start - .005) {
         showMediaNotice('Volumen reducido');
@@ -1210,10 +1255,23 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch { /* Keep using the in-memory list. */ }
   }
 
+  // Portrait framing for the five local edits. Landscape keeps the original centre.
+  const portraitFocus = { 2: 49, 4: 54, 5: 52, 7: 67, 8: 47 };
+  const sound = document.getElementById('sound-toggle');
+  const level = document.getElementById('media-level');
+  const play = document.getElementById('play-toggle');
+  const closeSpecial = document.getElementById('close-special');
+  const closeCinema = document.getElementById('close-cinema');
+  let pausedByUser = false;
+  let cinema = false;
+  const currentVideo = () => specialRun ? specialVideo : backgroundVideo;
+  const wantsPause = () => specialRun ? specialRun.paused : pausedByUser;
+
   function prepareBackground(video, index) {
     if (Number(video.dataset.bgIndex) === index) return;
     video.muted = true;
     video.dataset.bgIndex = String(index);
+    video.style.setProperty('--focus-x', (portraitFocus[index] ?? 50) + '%');
     video.src = 'assets/' + encodeURIComponent(backgroundFiles[index]);
   }
 
@@ -1229,6 +1287,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const hasBackground = backgroundVideo.hasAttribute('data-active');
     bgCycleButton.disabled = locked || backgroundIndices.length === 0 || (hasBackground && backgroundIndices.length === 1);
     flower.disabled = locked || !hasBackground;
+    bgCycleButton.hidden = Boolean(specialRun);
+    closeSpecial.hidden = !specialRun;
+    closeCinema.hidden = !cinema;
+    const busy = switchingBackground || !hasBackground || (specialRun && specialRun.phase !== 'playing');
+    for (const control of [sound, level, play]) control.disabled = Boolean(busy);
+    const audible = !currentVideo().muted && currentVideo().volume > 0;
+    sound.classList.toggle('is-on', audible);
+    play.classList.toggle('is-on', wantsPause());
+    sound.title = audible ? 'Silenciar' : 'Activar sonido';
+    play.title = wantsPause() ? 'Reproducir vídeo' : 'Pausar vídeo';
+    for (const button of [sound, play]) button.setAttribute('aria-label', button.title);
+    if (!busy) level.value = Math.round(currentVideo().volume * 100);
   }
 
   function setVideoVolume(video, value) {
@@ -1261,7 +1331,7 @@ document.addEventListener('DOMContentLoaded', () => {
     await new Promise((resolve, reject) => {
       let frameCallback, deadline;
       const started = video.currentTime;
-      const progress = () => !video.paused && video.readyState >= 2 && video.currentTime > started;
+      const progress = () => video.readyState >= 2 && (document.hidden || (!video.paused && video.currentTime > started));
       const done = (ok) => {
         clearTimeout(deadline);
         video.removeEventListener('timeupdate', onTimeUpdate);
@@ -1291,7 +1361,7 @@ document.addEventListener('DOMContentLoaded', () => {
     else delete specialVideo.dataset.foreground;
     if (run.canSetVolume) {
       setVideoVolume(backgroundVideo, run.volume * (1 - amount));
-      setVideoVolume(specialVideo, run.volume * amount);
+      setVideoVolume(specialVideo, (run.exitVolume ?? run.volume) * amount);
     }
   }
 
@@ -1348,13 +1418,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     consumeBackground(index, true);
-    const display = document.getElementById('bg-index-display');
-    if (display) display.textContent = String(index);
+    if (pausedByUser || document.hidden) incoming.pause();
     updateSceneTint();
   }
 
   async function advanceBackground() {
-    if (switchingBackground || specialRun) return;
+    if (switchingBackground || specialRun || document.hidden) return;
+    const restoreFocus = bgCycleButton.matches(':focus-visible');
     switchingBackground = true;
     updateBackgroundControls();
     stopVolumeFade();
@@ -1363,7 +1433,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const incoming = outgoing ? standbyVideo : backgroundVideo;
     const searched = new Set(outgoing ? [lastBackgroundIndex] : []);
     const volume = outgoing?.volume ?? .08;
-    const muted = outgoing?.muted ?? false;
+    const muted = outgoing?.muted ?? true;
     const manualAudio = outgoing?.dataset.manualAudio;
     const targetVolume = outgoing && !manualAudio ? .22 : volume;
     if (manualAudio) incoming.dataset.manualAudio = manualAudio;
@@ -1376,10 +1446,11 @@ document.addEventListener('DOMContentLoaded', () => {
         prepareBackground(incoming, index);
         setVideoVolume(incoming, outgoing ? 0 : targetVolume);
         const mixAudio = outgoing && incoming.volume === 0;
-        incoming.muted = muted || Boolean(outgoing && !mixAudio);
+        incoming.muted = muted || pausedByUser || document.hidden || Boolean(outgoing && !mixAudio);
 
         try {
           await playReady(incoming);
+          if (pausedByUser || document.hidden) incoming.pause();
           if (outgoing) {
             // Keep the outgoing layer opaque until the new video covers it.
             const remainingMs = (outgoing.duration - outgoing.currentTime) * 1000 / outgoing.playbackRate;
@@ -1401,6 +1472,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!completed) throw new Error('Background interrupted during the fade');
           }
         } catch {
+          if (document.hidden && !incoming.error) {
+            // A visibility pause can interrupt play() while waiting for the first frame.
+            unloadVideo(incoming);
+            return;
+          }
           incoming.style.removeProperty('opacity');
           if (outgoing) {
             setVideoVolume(outgoing, volume);
@@ -1415,7 +1491,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const handOverMute = outgoing && !mixAudio && !muted;
         commitBackground(incoming, outgoing, index);
         setVideoVolume(incoming, targetVolume);
-        if (handOverMute) {
+        if (pausedByUser || document.hidden) incoming.muted = muted;
+        else if (handOverMute) {
           incoming.muted = false;
           playVideo(incoming).catch(() => {});
         }
@@ -1424,6 +1501,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally {
       switchingBackground = false;
       updateBackgroundControls();
+      if (restoreFocus && document.activeElement === document.body) bgCycleButton.focus({ preventScroll: true });
+      if (backgroundVideo.paused && !document.hidden && !pausedByUser && !backgroundVideo.error && !backgroundVideo.ended) resumeBackground();
       if (!outgoing && incoming.hasAttribute('data-active') && profileBlock.classList.contains('show')) {
         fadeVolume(.22, 1800);
       }
@@ -1468,24 +1547,92 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function resumeBackground() {
-    if (switchingBackground || specialRun || document.hidden || !backgroundVideo.hasAttribute('data-active')) return;
+    if (pausedByUser || switchingBackground || specialRun || document.hidden || !backgroundVideo.hasAttribute('data-active')) return;
     if (backgroundVideo.error || backgroundVideo.ended) advanceBackground();
     else if (backgroundVideo.paused) playVideo(backgroundVideo).catch(() => {});
   }
 
-  function enableSoundOnGesture(event) {
-    const video = backgroundVideo;
-    if (!event.isTrusted || window.__suspendBgAutoResume || specialRun ||
-        video.dataset.manualAudio || !video.muted || !video.src || video.ended ||
-        (switchingBackground && video.hasAttribute('data-active'))) return;
-    if (navigator.userActivation && !navigator.userActivation.isActive) return;
-    video.muted = false;
-    playVideo(video).catch(() => {});
-  }
+  sound.addEventListener('click', () => {
+    const video = currentVideo();
+    if (!video.volume) {
+      setVideoVolume(video, .22);
+      video.muted = false;
+    } else video.muted = !video.muted;
+    updateBackgroundControls();
+  });
+  level.addEventListener('input', () => {
+    const video = currentVideo();
+    if (!specialRun) {
+      stopVolumeFade();
+      video.dataset.manualAudio = '1';
+    }
+    setVideoVolume(video, Number(level.value) / 100);
+    video.muted = level.value === '0';
+    updateBackgroundControls();
+  });
+  play.addEventListener('click', () => {
+    const video = currentVideo();
+    if (specialRun) specialRun.paused = !specialRun.paused;
+    else pausedByUser = !pausedByUser;
+    if (wantsPause()) video.pause();
+    else playVideo(video).catch(() => {}).finally(updateBackgroundControls);
+    updateBackgroundControls();
+  });
 
-  document.addEventListener('visibilitychange', resumeBackground);
-  window.addEventListener('click', enableSoundOnGesture, { capture: true });
-  window.addEventListener('keydown', enableSoundOnGesture, { capture: true });
+  function syncVisibility() {
+    if (document.hidden || cinema) profilePicture.pause();
+    else if (profilePicture.paused) profilePicture.play().catch(() => {});
+    if (document.hidden) {
+      for (const video of [...normalVideos, specialVideo]) video.pause();
+    } else if (!specialRun && !switchingBackground && !backgroundVideo.hasAttribute('data-active')) {
+      advanceBackground();
+    } else if (specialRun?.phase === 'playing') {
+      if (!specialRun.paused) playVideo(specialVideo).catch(() => {});
+    } else resumeBackground();
+  }
+  document.addEventListener('visibilitychange', syncVisibility);
+
+  function setCinema(value) {
+    if (specialRun || !profileBlock.classList.contains('show') || credit?.classList.contains('in-transit')) return;
+    cinema = value;
+    profileBlock.inert = cinema;
+    document.body.classList.toggle('cinema', cinema);
+    updateBackgroundControls();
+    syncVisibility();
+  }
+  const emptyArea = target => !target.closest('#profile-block, .controls, a, button, input, #intro-overlay');
+  let lastTouch = -Infinity;
+  document.addEventListener('dblclick', event => {
+    if (event.timeStamp - lastTouch > 500 && !event.sourceCapabilities?.firesTouchEvents && emptyArea(event.target)) setCinema(!cinema);
+  });
+  let tap;
+  document.addEventListener('pointerup', event => {
+    if (event.pointerType === 'touch') lastTouch = event.timeStamp;
+    if (event.pointerType !== 'touch' || !event.isPrimary || !emptyArea(event.target)) {
+      tap = null;
+      return;
+    }
+    if (tap && event.timeStamp - tap.timeStamp < 350 &&
+        Math.hypot(event.clientX - tap.clientX, event.clientY - tap.clientY) < 32) {
+      tap = null;
+      setCinema(!cinema);
+    } else tap = event;
+  });
+  closeCinema.addEventListener('click', () => setCinema(false));
+  function exitSpecial() {
+    const run = specialRun;
+    if (!run || run.phase === 'returning') return;
+    run.exiting = true;
+    run.complete?.();
+    finishSpecial(run);
+  }
+  closeSpecial.addEventListener('click', exitSpecial);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (specialRun) exitSpecial();
+    else if (cinema) setCinema(false);
+  });
+  bgCycleButton.title = 'Cambiar fondo';
   bgCycleButton.addEventListener('click', advanceBackground);
 
   function resetSpecial(run) {
@@ -1497,8 +1644,10 @@ document.addEventListener('DOMContentLoaded', () => {
     setVideoVolume(backgroundVideo, run.volume);
     backgroundVideo.muted = run.muted || run.backgroundMutedFallback;
     delete backgroundVideo.dataset.special;
+    beginSceneFade(backgroundVideo, motionPreference.matches ? 0 : blendDuration);
     if (replayingBackground && backgroundVideo.volume > replayVolume) fadeVolume(replayVolume, 1200, true);
     updateBackgroundControls();
+    if (run.keyboard && document.activeElement === document.body) flower.focus({ preventScroll: true });
   }
 
   async function finishSpecial(run) {
@@ -1510,12 +1659,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     run.phase = 'returning';
+    run.exitVolume = run.mix === 1 ? specialVideo.volume : run.volume;
+    updateBackgroundControls();
     run.cancelBlend?.();
     // Resume the same element at its existing time while Rapunzel is still on top.
     if (!run.canSetVolume && !run.muted) backgroundVideo.muted = true;
     const wasMuted = backgroundVideo.muted;
     try {
-      await playReady(backgroundVideo);
+      if (!pausedByUser && !document.hidden) await playReady(backgroundVideo);
     } catch { /* Let the normal background retry if resuming failed. */ }
     run.backgroundMutedFallback = !wasMuted && backgroundVideo.muted;
     if (!run.canSetVolume && !run.muted) {
@@ -1527,9 +1678,11 @@ document.addEventListener('DOMContentLoaded', () => {
     resumeBackground();
   }
 
-  function waitForRapunzelEnd(lastClip) {
+  function waitForRapunzelEnd(run, lastClip) {
     return new Promise(resolve => {
+      run.complete = complete;
       function complete() {
+        run.complete = null;
         specialVideo.removeEventListener('ended', complete);
         specialVideo.removeEventListener('error', complete);
         specialVideo.removeEventListener('timeupdate', checkReturn);
@@ -1550,11 +1703,12 @@ document.addEventListener('DOMContentLoaded', () => {
   flower.addEventListener('click', async () => {
     if (specialRun || switchingBackground || !backgroundVideo.hasAttribute('data-active')) return;
     const run = {
-      phase: 'loading', mix: 0, volume: backgroundVideo.volume, muted: backgroundVideo.muted,
+      phase: 'loading', keyboard: flower.matches(':focus-visible'), paused: false, mix: 0, volume: backgroundVideo.volume, muted: backgroundVideo.muted,
       backgroundMutedFallback: false
     };
     specialRun = run;
     updateBackgroundControls();
+    if (run.keyboard) closeSpecial.focus({ preventScroll: true });
     stopVolumeFade();
     backgroundVideo.dataset.special = 'rapunzel';
     setVideoVolume(specialVideo, 0);
@@ -1566,17 +1720,24 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
           await playReady(specialVideo);
         } catch {
+          if (run.exiting || run !== specialRun) break;
           specialVideo.pause();
           continue;
         }
+        if (run.exiting || run !== specialRun) break;
         if (run.phase === 'loading') {
           run.phase = 'entering';
           if (!run.canSetVolume && !specialVideo.muted) backgroundVideo.muted = true;
           await blendVideos(run, 1, amount => setSpecialMix(run, amount));
+          if (run.exiting || run !== specialRun) break;
           backgroundVideo.pause();
           run.phase = 'playing';
+          updateBackgroundControls();
+          if (document.hidden) specialVideo.pause();
+          else if (specialVideo.paused) playVideo(specialVideo).catch(exitSpecial);
         }
-        await waitForRapunzelEnd(index === rapunzelClips.length - 1);
+        await waitForRapunzelEnd(run, index === rapunzelClips.length - 1);
+        if (run.exiting) break;
       }
     } finally {
       await finishSpecial(run);

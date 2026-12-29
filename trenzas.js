@@ -3,7 +3,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mouse = matchMedia('(hover: hover) and (pointer: fine)');
   const hair = new Image();
-  hair.src = 'assets/ondas-doradas.png';
+  let loading;
   const corners = Array.from(document.querySelectorAll('canvas.rapunzel-hair'), canvas => ({
     canvas, ctx:canvas.getContext('2d'), upper:canvas.classList.contains('rapunzel-hair--upper'),
     clean:document.createElement('canvas'), decorated:document.createElement('canvas')
@@ -144,7 +144,34 @@
   }
 
   for (const event of ['pointerenter','pointerleave','focus','blur']) flower.addEventListener(event, update);
-  new MutationObserver(update).observe(flower, {attributes:true, attributeFilter:['disabled']});
+  function loadArtwork() {
+    if (loading) return loading;
+    hair.src = 'assets/ondas-doradas.png';
+    loading = Promise.all([hair.decode(), window.flowers.load()]).then(() => {
+      available = true;
+      update();
+    }).catch(() => { loading = null; });
+    return loading;
+  }
+  flower.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse' && mouse.matches && !flower.disabled) loadArtwork();
+  });
+  flower.addEventListener('focus', () => {
+    if (!flower.disabled && flower.matches(':focus-visible')) loadArtwork();
+  });
+  const restoreFlower = () => flower.classList.remove('bear-visit');
+  flower.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse' && !flower.disabled && Math.random() < 0.01) {
+      flower.classList.add('bear-visit');
+    }
+  });
+  flower.addEventListener('pointerleave', restoreFlower);
+  flower.addEventListener('pointercancel', restoreFlower);
+  window.addEventListener('blur', restoreFlower);
+  new MutationObserver(() => {
+    if (flower.disabled) restoreFlower();
+    update();
+  }).observe(flower, {attributes:true, attributeFilter:['disabled']});
   reduced.addEventListener('change', update);
   document.addEventListener('visibilitychange', update);
   window.addEventListener('resize', () => {
@@ -153,19 +180,5 @@
       corners.forEach(prepare);
       update();
     }
-  });
-  Promise.all([hair.decode(),window.flowers.ready]).then(() => {
-    available = true;
-    update();
-    const warmUp = () => {
-      if (active || progress) return;
-      for (const corner of corners) {
-        prepare(corner);
-        corner.canvas.hidden = true;
-        corner.prepared = true;
-      }
-    };
-    if (window.requestIdleCallback) requestIdleCallback(warmUp);
-    else setTimeout(warmUp, 120);
   });
 })();

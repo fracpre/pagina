@@ -6,19 +6,24 @@
     [35,858,278,281], [327,852,288,290], [618,852,306,276], [937,841,305,293]
   ];
   const atlas = new Image();
-  atlas.src = 'assets/flores-silvestres.png';
   const tiles = [];
-  const ready = atlas.decode().then(() => {
-    for (const [x,y,w,h] of flowers) {
-      const tile = document.createElement('canvas');
-      tile.width = 88;
-      tile.height = Math.round(88*h/w);
-      const ctx = tile.getContext('2d');
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(atlas,x,y,w,h,0,0,tile.width,tile.height);
-      tiles.push(tile);
-    }
-  });
+  let ready;
+  function load() {
+    if (ready) return ready;
+    atlas.src = 'assets/flores-silvestres.png';
+    ready = atlas.decode().then(() => {
+      for (const [x,y,w,h] of flowers) {
+        const tile = document.createElement('canvas');
+        tile.width = 88;
+        tile.height = Math.round(88*h/w);
+        const ctx = tile.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(atlas,x,y,w,h,0,0,tile.width,tile.height);
+        tiles.push(tile);
+      }
+    }).catch(error => { ready = null; throw error; });
+    return ready;
+  }
   const vary = spread => (Math.random() * 2 - 1) * spread;
 
   // Fractions along the two edges, distance from the edge, diameter and flower type.
@@ -76,5 +81,5 @@
     }
   }
 
-  window.flowers = {ready,scatter,draw};
+  window.flowers = {load,scatter,draw};
 })();

@@ -11,32 +11,7 @@
     <link rel="icon" type="image/png" href="assets/foto.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Josefin+Sans:wght@400;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Bitcount+Grid+Double:wght@400;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Rock+Salt&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Slackside+One&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Gloria+Hallelujah&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Delicious+Handrawn&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Trade+Winds&display=swap" rel="stylesheet">
-    
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    
-    <link href="https://fonts.googleapis.com/css2?family=Science+Gothic:wght@400;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Rubik+Spray+Paint&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;500;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Candal&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Geo&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Krona+One&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Story+Script&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Arizonia&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet">
-    
-    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Rowdies:wght@300;400;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Zalando+Sans+Expanded:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arizonia&amp;family=Josefin+Sans:wght@400;700&amp;family=Trade+Winds&amp;family=Zalando+Sans+Expanded:wght@400;700&amp;display=swap">
     
     <style>
         
@@ -2457,7 +2432,7 @@
         
 
     </style>
-    <link rel="stylesheet" href="redesign.css?v=5">
+    <link rel="stylesheet" href="redesign.css?v=6">
 </head>
 <body class="home-theme" onload="initMedia()">
     <script>
@@ -2484,7 +2459,9 @@
         (function disableScroll(){
             try {
                 window.addEventListener('wheel', function(e){ e.preventDefault(); }, { passive: false });
-                window.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
+                window.addEventListener('touchmove', function(e){
+                    if (!e.target.closest?.('input[type="range"]')) e.preventDefault();
+                }, { passive: false });
                 window.addEventListener('keydown', function(e){
                     const keys = ['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '];
                     if (keys.includes(e.key) && !e.target.closest?.('button, input, a, summary')) e.preventDefault();
@@ -2758,98 +2735,70 @@
             if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
             const footer = document.querySelector('.profile-credit');
-            const layer = document.createElement('div');
-            layer.className = 'signature-flight';
-            layer.setAttribute('aria-hidden', 'true');
-            document.body.append(layer);
-            const animations = [];
-            const parts = [
-                [overlay.querySelector('.intro-credit'), footer?.querySelector('.profile-credit-label')],
-                [overlay.querySelector('.rainbow-text'), footer?.querySelector('.rainbow-text')]
-            ];
-            const textBox = (node) => {
+            const source = overlay.querySelector('.rainbow-text');
+            const heading = overlay.querySelector('.intro-credit');
+            const word = footer?.querySelector('.rainbow-text');
+            const label = footer?.querySelector('.profile-credit-label');
+            if (!source || !heading || !word || !label || !word.animate) return;
+
+            // Measure the glyphs once, before changing visibility or starting any motion.
+            const measure = node => {
                 const range = document.createRange();
                 range.selectNodeContents(node);
-                return range.getBoundingClientRect();
+                const box = range.getBoundingClientRect();
+                return { x: box.left + box.width / 2, y: box.top + box.height / 2,
+                    width: box.width, height: box.height };
             };
-            const makeCopy = (node, box) => {
-                const copy = document.createElement('span');
-                const style = getComputedStyle(node);
-                copy.textContent = node.textContent;
-                const props = ['font-family', 'font-size', 'font-style', 'font-weight', 'line-height',
-                    'letter-spacing', 'text-transform', 'color', 'text-shadow', 'background-image',
-                    'background-size', 'background-position', 'background-repeat', 'background-clip',
-                    '-webkit-text-fill-color', 'padding'];
-                for (const prop of props) copy.style.setProperty(prop, style.getPropertyValue(prop), 'important');
-                layer.append(copy);
-                const copyBox = textBox(copy);
-                const x = box.left - copyBox.left, y = box.top - copyBox.top;
-                copy.style.left = x + 'px';
-                copy.style.top = y + 'px';
-                copy.style.transformOrigin = (box.left - x) + 'px ' + (box.top - y) + 'px';
-                return copy;
-            };
-            const clear = () => {
-                window.removeEventListener('resize', clear);
-                for (const animation of animations) animation.cancel();
-                layer.remove();
-                overlay.classList.remove('signature-departed');
-                document.body.classList.remove('signature-in-flight');
+            const start = measure(source), end = measure(word);
+            const top = measure(heading), bottom = measure(label);
+            if (!start.width || !end.width || !end.height) return;
+            const wordBox = word.getBoundingClientRect();
+            const pan = node => node.getAnimations().find(a => a.animationName === 'rainbow-pan');
+            const phase = pan(source)?.currentTime;
+            const rainbow = pan(word);
+            if (rainbow && Number.isFinite(phase)) rainbow.currentTime = phase;
+
+            const duration = 1060;
+            const timing = { duration, fill: 'both', easing: 'cubic-bezier(.36, 0, .24, 1)' };
+            const move = (x, y) => 'translate3d(' + x + 'px,' + y + 'px,0)';
+            const dx = start.x - end.x, dy = start.y - end.y;
+            const origin = (end.x - wordBox.left) + 'px ' + (end.y - wordBox.top) + 'px';
+            const animations = [];
+            const finish = () => {
+                window.removeEventListener('resize', finish);
+                animations.splice(0).forEach(animation => animation.cancel());
+                footer.classList.remove('in-transit');
             };
 
-            try {
-                const boxes = parts.map(([source, target]) => ({
-                    source, target, from: textBox(source), to: textBox(target)
-                }));
-                if (boxes.some(({ from, to }) => !from.width || !to.width)) return clear();
+            // The footer word itself travels to its resting point. No cloned text or final swap.
+            overlay.classList.add('signature-departed');
+            footer.classList.add('in-transit');
+            animations.push(word.animate([
+                { transformOrigin: origin, transform: move(dx, dy) +
+                    ' scale(' + start.width / end.width + ',' + start.height / end.height + ')' },
+                { transformOrigin: origin, transform: move(0, 0) + ' scale(1,1)' }
+            ], timing));
 
-                // Follow one continuous path. Move the label sideways before closing the line gap.
-                const center = box => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
-                const start = center(boxes[1].from), end = center(boxes[1].to);
-                const mix = (a, b, t) => a + (b - a) * t;
-                const ease = (lo, hi, t) => {
-                    const u = Math.max(0, Math.min(1, (t - lo) / (hi - lo)));
-                    return u * u * (3 - 2 * u);
-                };
-                const timing = { duration: 990, easing: 'cubic-bezier(.33,.04,.22,1)', fill: 'both' };
-                for (const { source, target, from, to } of boxes) {
-                    const first = center(from), last = center(to);
-                    // Crossfade exact type styles along the same trajectory, including the rainbow phase.
-                    for (const arriving of [false, true]) {
-                        const node = arriving ? target : source;
-                        const rect = arriving ? to : from;
-                        const copy = makeCopy(node, rect);
-                        const pan = node.getAnimations().find(a => a.animationName === 'rainbow-pan');
-                        if (pan) {
-                            copy.style.removeProperty('background-position');
-                            copy.style.animation = 'rainbow-pan 1.2s linear infinite';
-                            const moving = copy.getAnimations().find(a => a.animationName === 'rainbow-pan');
-                            if (moving) moving.currentTime = pan.currentTime;
-                        }
-                        const frames = Array.from({ length: 41 }, (_, i) => {
-                            const t = i / 40;
-                            const x = mix(start.x, end.x, t) + mix(first.x - start.x, last.x - end.x, ease(.24, .81, t));
-                            const y = mix(start.y, end.y, t) + mix(first.y - start.y, last.y - end.y, ease(.36, .99, t));
-                            const height = mix(from.height, to.height, ease(0, .98, t));
-                            const scale = height / rect.height;
-                            const dx = x - rect.left - rect.width * scale / 2;
-                            const dy = y - rect.top - rect.height * scale / 2;
-                            const fade = ease(.69, .94, t);
-                            return {
-                                transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + scale + ')',
-                                opacity: arriving ? fade : 1 - fade
-                            };
-                        });
-                        animations.push(copy.animate(frames, timing));
-                    }
-                }
-                document.body.classList.add('signature-in-flight');
-                overlay.classList.add('signature-departed');
-                window.addEventListener('resize', clear, { once: true });
-                Promise.all(animations.map(animation => animation.finished)).then(clear, clear);
-            } catch {
-                clear();
-            }
+            // Keep the opening caption above the lettering until the overlay fades.
+            heading.animate([
+                { transform: move(0, 0) },
+                { transform: move(-dx, end.y - top.y - 17) }
+            ], timing);
+            // Align with the moving left edge of the word as it shrinks.
+            const labelDx = dx - (start.width - end.width) / 2;
+            animations.push(label.animate([
+                { transform: move(labelDx, dy - 14) },
+                { transform: move(0, 0) }
+            ], timing));
+            animations.push(label.animate([
+                { opacity: 0, offset: 0 },
+                { opacity: 0, offset: .43, easing: 'ease-in-out' },
+                { opacity: 1, offset: .86 },
+                { opacity: 1 }
+            ], { duration, fill: 'both' }));
+
+            window.addEventListener('resize', finish, { once: true });
+            Promise.all(animations.map(a => a.finished)).then(finish, finish);
         }
 
         function revealContent() {
@@ -2909,11 +2858,28 @@
             
         </div>
 
-        <div class="controls" aria-label="Controles de fondo">
+        <div class="controls" role="group" aria-label="Controles de fondo">
+            <div class="sound-control">
+                <button id="sound-toggle" type="button" aria-label="Activar sonido">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+                        <path class="off" d="m16 10 5 5m0-5-5 5"/>
+                        <path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+                    </svg>
+                </button>
+                <div class="volume-pop"><input id="media-level" aria-label="Volumen" type="range" min="0" max="100" value="22"></div>
+            </div>
+            <button type="button" id="play-toggle" aria-label="Pausar vídeo">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M8 5v14m8-14v14"/><path class="on" d="m7 5 11 7-11 7Z"/></svg>
+            </button>
             <button id="bg-cycle-button" class="bg-cycle-btn" type="button" aria-label="Cambiar fondo">
-                <span class="bg-cycle-symbol" aria-hidden="true">↻</span>
-                <span class="bg-cycle-label">Fondo</span>
-                <span id="bg-index-display">1</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true" class="bg-cycle-symbol"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>
+            </button>
+            <button type="button" id="close-special" aria-label="Salir de Rapunzel" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+            <button type="button" id="close-cinema" aria-label="Mostrar perfil" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5M9 20v-5H4"/></svg>
             </button>
         </div>
 
@@ -2972,7 +2938,7 @@
             </div>
                                     <div class="profile-info">
                                         <div class="name-and-badges">
-                                            <div id="profile-name">
+                                            <div id="profile-name" role="heading" aria-level="1">
                                                 Frac on top
                                                 
                                             </div>
@@ -3065,18 +3031,8 @@
                                 
                                 <div class="profile-footer">
                 
-                                    <div class="social-block"> 
-                                        <div>
-                                            <a href="https://instagram.com/guillevgo" target="_blank">
-                                            </a>
-                                            <div class="social-icon-container" aria-label="Discord" style="position:relative;">
-                                            </div>
-                                            <a href="https://www.roblox.com/es/users/3040315936/profile" target="_blank">
-                                            </a>
-                                        </div>
-
-                                        
-                                        <style>
+                                    <div class="social-block">
+                <style>
                                             :root {
                                                 
                                                 --discord-offset-x: 60px;
@@ -3207,7 +3163,7 @@
                     const audio = document.getElementById('background-music');
                     if (!audio) return;
                     audio.src = 'assets/background_music.mp3';
-                    audio.preload = 'auto';
+                    audio.preload = 'none';
                     audio.load();
                     try { audio.pause(); } catch (e) {}
                 } catch (e) { console.error(e); }
@@ -3218,7 +3174,7 @@
 
 
     <script src="backgrounds.js" defer></script>
-    <script src="script.js?v=4"></script>
+    <script src="script.js?v=5"></script>
     <script src="roblox-card.js"></script>
 
 
