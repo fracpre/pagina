@@ -1262,6 +1262,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const mediaControls = document.querySelector('.controls');
   const closeCinema = document.getElementById('close-cinema');
   let pausedByUser = false;
+  let awaitingSoundGesture = false;
   let cinema = false;
   const currentVideo = () => specialRun ? specialVideo : backgroundVideo;
 
@@ -1310,6 +1311,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (error) {
       if (error.name !== 'NotAllowedError' || video.muted || video.src !== src) throw error;
       video.muted = true;
+      if (normalVideos.includes(video)) awaitingSoundGesture = true;
       await video.play();
     }
   }
@@ -1431,7 +1433,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const incoming = outgoing ? standbyVideo : backgroundVideo;
     const searched = new Set(outgoing ? [lastBackgroundIndex] : []);
     const volume = outgoing?.volume ?? .08;
-    const muted = outgoing?.muted ?? true;
+    const muted = outgoing?.muted ?? false;
     const targetVolume = outgoing ? .22 : volume;
 
     try {
@@ -1547,8 +1549,21 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (backgroundVideo.paused) playVideo(backgroundVideo).catch(() => {});
   }
 
+  // A browser autoplay refusal is different from the visitor choosing mute.
+  document.addEventListener('click', event => {
+    if (!awaitingSoundGesture || !event.isTrusted || document.hidden || specialRun ||
+        sound.contains(event.target) || !backgroundVideo.src) return;
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    awaitingSoundGesture = false;
+    backgroundVideo.muted = false;
+    if (!pausedByUser) playVideo(backgroundVideo).catch(() => {}).finally(updateBackgroundControls);
+    if (standbyVideo.hasAttribute('data-incoming') && standbyVideo.volume < 1) standbyVideo.muted = false;
+    updateBackgroundControls();
+  }, true);
+
   sound.addEventListener('click', () => {
     if (specialRun) return;
+    awaitingSoundGesture = false;
     const video = currentVideo();
     video.muted = !video.muted;
     updateBackgroundControls();
