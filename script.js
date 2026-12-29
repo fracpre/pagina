@@ -201,26 +201,6 @@ function chooseDisplayName(discordUser) {
 
 
 
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-    .replace(/\r?\n/g, ' ');
-}
-
-function _svgMusicNote() {
-  return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>';
-}
-
-function _svgController() {
-  return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-    '<path fill="currentColor" d="M7 8h10a4 4 0 0 1 4 4v4a2 2 0 0 1-3.55 1.28L15.5 15h-7l-1.95 2.28A2 2 0 0 1 3 16v-4a4 4 0 0 1 4-4Zm1 4H6v2h2v2h2v-2h2v-2h-2v-2H8v2Zm10 0h-2v2h2v-2Zm-2 3h-2v2h2v-2Z"/>' +
-    '</svg>';
-}
-
 function statusLabelEs(status) {
   const s = String(status || '').toLowerCase();
   const statusMap = {
@@ -232,18 +212,40 @@ function statusLabelEs(status) {
   return statusMap[s] || '';
 }
 
+// Track only the stationary hit area. Never animate the pointer target itself.
+function followPointer(element, draw) {
+  let frame = 0;
+  function reset() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    element.classList.remove('pointer-lit');
+  }
+  function move(event) {
+    if (event.pointerType === 'touch') return reset();
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height) return reset();
+      const x = (event.clientX - box.left) / box.width;
+      const y = (event.clientY - box.top) / box.height;
+      if (x < 0 || x > 1 || y < 0 || y > 1) return reset();
+      draw(x, y);
+      element.classList.add('pointer-lit');
+    });
+  }
+  element.addEventListener('pointerenter', move);
+  element.addEventListener('pointermove', move);
+  element.addEventListener('pointerleave', reset);
+  element.addEventListener('pointercancel', reset);
+  window.addEventListener('blur', reset);
+  return reset;
+}
+
 function isPlaceholderActivity(text) {
   const t = String(text || '').trim().toLowerCase();
   if (!t) return true;
   return t === 'nada por ahora' || t === 'sin actividad' || t === 'none';
-}
-
-function cleanSpotifySongDisplay(text) {
-  return String(text || '')
-    .replace(/^escuchando\s*[:\-–—]?\s*/i, '')
-    .replace(/^listening\s+to\s*[:\-–—]?\s*/i, '')
-    .replace(/Spotify\s*[-–—:\s]*/ig, '')
-    .trim();
 }
 
 function isListeningToSpotify(presenceLike) {
@@ -327,74 +329,6 @@ function _endSpotifySwap(cardLike) {
   } catch (e) {}
 }
 
-function pickBestNonSpotifyActivity(activities) {
-  const list = Array.isArray(activities) ? activities : [];
-  const visible = filterIgnoredActivities(list).filter(a => a && a.type !== 4);
-  const nonSpotify = visible.filter(a => String(a.name || '').toLowerCase() !== 'spotify');
-  return (
-    nonSpotify.find(a => a.type === 0 && a.name) ||
-    nonSpotify.find(a => a.name) ||
-    null
-  );
-}
-
-
-function renderActivity(activityText, spotifySong, spotifyArtist) {
-  const act = (activityText || '').toString().trim();
-  const spotifyRaw = spotifySong ? spotifySong.toString() : '';
-  const spotifyClean = spotifyRaw.replace(/Spotify\s*[-–—:\s]*/ig, '').trim();
-  const hasSong = spotifyClean.length > 0;
-
-  const artistRaw = (spotifyArtist || '').toString();
-  const artistClean = artistRaw
-    .replace(/Spotify\s*[-–—:\s]*/ig, '')
-    .replace(/\s*;\s*/g, ', ')
-    .replace(/\s*,\s*/g, ', ')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  const hasArtist = artistClean.length > 0;
-
-  function truncateWithDots(str, maxChars) {
-    const s = String(str || '');
-    const n = Math.max(0, Number(maxChars) || 0);
-    if (!n) return '';
-    return s.length > n ? (s.slice(0, n) + '...') : s;
-  }
-  const activityShort = truncateWithDots(act, 16);
-  const safeAct = activityShort.length > 0 ? escapeHtml(activityShort) : '';
-  const activityLine = safeAct
-    ? ('<span class="handle-activity-line">' +
-        '<span class="activity-controller">' + _svgController() + '</span>' +
-        '<span class="handle-activity-title">' + safeAct + '</span>' +
-      '</span>')
-    : '';
-
-  if (hasSong) {
-    const noteHtml = '<span class="global-name-note">' + _svgMusicNote() + '</span>';
-    const songShort = truncateWithDots(spotifyClean, 18);
-    const artistShort = truncateWithDots(artistClean, 9);
-    const combinedText = hasArtist
-      ? `${songShort} | ${artistShort}`
-      : `${songShort}`;
-    const right = '<span class="handle-spotify">' + noteHtml + '<span class="handle-spotify-title">' + escapeHtml(combinedText) + '</span></span>';
-
-    
-    if (activityLine) {
-      return (
-        '<div class="handle-activity-top is-spotify">' + right + '</div>' +
-        '<div class="handle-activity-bottom is-activity">' + activityLine + '</div>'
-      );
-    }
-
-    
-    return '<div class="handle-activity-top only is-spotify">' + right + '</div>';
-  }
-
-  if (activityLine) return '<div class="handle-activity-top only is-activity">' + activityLine + '</div>';
-  return '';
-}
-
-
 function filterIgnoredActivities(arr) {
   try {
     const list = Array.isArray(arr) ? arr : (arr ? [arr] : []);
@@ -423,93 +357,38 @@ function cleanActivityLabel(text) {
 
 
 function normalizePresencePayload(raw) {
-  const obj = (raw && typeof raw === 'object') ? raw : {};
-
-  
-  if (obj.discord_user || obj.activities || obj.spotify) {
-    
-    try {
-      if (obj.discord_user && !obj.discord_user.avatar_url && obj.avatar_url) {
-        obj.discord_user.avatar_url = obj.avatar_url;
-      }
-    } catch (e) {}
-    
-    if (!obj.last_seen_timestamp && obj.last_seen) {
-      const ms = Date.parse(obj.last_seen);
-      if (!Number.isNaN(ms)) obj.last_seen_timestamp = ms;
-    }
-
-    
-    try {
-      if (!obj.activities && Array.isArray(obj.discord_activities)) {
-        obj.activities = obj.discord_activities;
-      }
-    } catch (e) {}
-
-    return obj;
-  }
-
-  
-  const discordId = obj.discord_id || obj.id || obj.user_id;
-  const username = obj.username || obj.discord_username;
-  const globalName = obj.discord_global_name || obj.global_name || obj.display_name;
-  const avatarUrl = obj.avatar_url || obj.discord_avatar || obj.avatar;
-  const decorationUrl = obj.discord_decoration || obj.avatar_decoration_url;
-  const discordStatus = (obj.discord_status || obj.status || '').toString().toLowerCase();
-
-  const activityText = obj.activity || obj.song || '';
-  let activityClean = cleanActivityLabel(activityText);
-  if (isPlaceholderActivity(activityClean)) activityClean = '';
-  const artUrl = obj.song_art_url || obj.activity_art_url || obj.art_url || null;
-
-  
-  
-  let listeningToSpotify = undefined;
-  try {
-    if (typeof obj.listening_to_spotify === 'boolean') listeningToSpotify = obj.listening_to_spotify;
-    else if (typeof obj.listeningToSpotify === 'boolean') listeningToSpotify = obj.listeningToSpotify;
-  } catch (e) {}
-  if (typeof listeningToSpotify !== 'boolean') {
-    const hasSongText = !!String(obj.song || obj.spotify_song || '').trim();
-    const hasArt = !!String(artUrl || '').trim();
-    listeningToSpotify = hasSongText || hasArt;
-  }
-
-  
-  const activities = activityClean
-    ? [{ type: 0, name: activityClean }]
-    : [];
-
-  
-  const discordActivities = Array.isArray(obj.discord_activities) ? obj.discord_activities : null;
-
-  
-  const out = {
-    discord_status: discordStatus,
-    status: discordStatus,
+  const obj = raw && typeof raw === 'object' ? raw : {};
+  const user = obj.discord_user || {};
+  const status = obj.discord_status || obj.status || '';
+  const activities = obj.activities || obj.discord_activities;
+  const activity = cleanActivityLabel(obj.activity);
+  const song = obj.spotify?.song || obj.song || obj.spotify_song;
+  // Only infer a game for legacy payloads without a Discord activity list.
+  const legacyGame = !isPlaceholderActivity(activity) && activity !== song &&
+    !/^(?:spotify\b|escuchando\s|viendo\s)/i.test(obj.activity);
+  return {
+    ...obj,
+    discord_status: status,
     discord_user: {
-      id: discordId,
-      username: username,
-      global_name: globalName,
-      avatar_url: avatarUrl,
-      avatar_decoration_url: decorationUrl
+      ...user,
+      id: user.id || obj.discord_id || obj.id || obj.user_id,
+      username: user.username || obj.username || obj.discord_username,
+      global_name: user.global_name || obj.discord_global_name || obj.global_name || obj.display_name,
+      avatar_url: user.avatar_url || obj.avatar_url || obj.discord_avatar || obj.avatar
     },
-    activities: discordActivities || activities,
-    
-    spotify: (listeningToSpotify && artUrl) ? { album_art_url: artUrl } : null,
-    listening_to_spotify: !!listeningToSpotify
+    activities: Array.isArray(activities) ? activities : (legacyGame ? [{ type: 0, name: activity }] : []),
+    listening_to_spotify: obj.listening_to_spotify ?? obj.listeningToSpotify,
+    spotify: {
+      ...obj.spotify,
+      song,
+      artist: obj.spotify?.artist || obj.artist || obj.spotify_artist,
+      album_art_url: obj.spotify?.album_art_url || obj.song_art_url ||
+        (song && (obj.activity_art_url || obj.art_url)),
+      track_id: obj.spotify?.track_id || obj.track_id || obj.spotify_track_id,
+      track_url: obj.spotify?.track_url || obj.spotify_link || obj.track_url || obj.spotify_url
+    }
   };
-
-  
-  if (obj.last_seen) {
-    const ms = Date.parse(obj.last_seen);
-    if (!Number.isNaN(ms)) out.last_seen_timestamp = ms;
-  }
-
-  return out;
 }
-
-
 
 function resolveStatusFromDesktop(presenceObj, payloadObj) {
   try {
@@ -779,7 +658,26 @@ document.addEventListener('DOMContentLoaded', () => {
   const cursor = document.querySelector('.custom-cursor');
   const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
 
+  for (const icon of document.querySelectorAll('.footer-social-vertical .social-icon')) {
+    const link = icon.parentElement;
+    link.classList.add('social-reflection');
+    // Use the exact silhouette of the live logo, including the inline Roblox SVG.
+    const source = icon instanceof HTMLImageElement ? icon.src :
+      'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(icon));
+    link.style.setProperty('--social-mask', 'url("' + source + '")');
+    followPointer(link, (x, y) => {
+      link.style.setProperty('--social-point', (x * 100) + '% ' + (y * 100) + '%');
+    });
+  }
+
   const profileName = document.getElementById('profile-name');
+  if (profileName) {
+    profileName.dataset.glint = profileName.textContent.trim();
+    followPointer(profileName, (x, y) => {
+      profileName.style.setProperty('--glint-x', x * 100 + '%');
+      profileName.style.setProperty('--glint-y', y * 100 + '%');
+    });
+  }
   const sampleCanvas = document.createElement('canvas');
   sampleCanvas.width = 16;
   sampleCanvas.height = 9;
@@ -788,14 +686,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let lastSample = -Infinity;
   let previousTint = null, sampledVideo = null;
 
-  function updateSceneTint() {
-    const video = specialVideo.dataset.foreground === '1' ? specialVideo : backgroundVideo;
-    if (!sampleContext || document.hidden || video.paused || video.readyState < 2) return;
-    if (sampledVideo !== video) { sampledVideo = video; sceneHistory.length = 0; }
-    const now = performance.now();
-    if (now - lastSample < 600) return;
-    lastSample = now;
-
+  function sampleScene(video) {
+    if (!sampleContext || document.hidden || video.readyState < 2) return;
     let pixels;
     try {
       sampleContext.drawImage(video, 0, 0, 16, 9);
@@ -816,17 +708,43 @@ document.addEventListener('DOMContentLoaded', () => {
       weight += w;
     }
     if (weight < 14) return;
-    sceneHistory.push(sums.map(sum => sum / weight));
+    return sums.map(sum => sum / weight);
+  }
+
+  function applySceneTint(tint, duration) {
+    if (previousTint && tint.every((v, i) => Math.abs(v - previousTint[i]) < 5)) return;
+    profileName.style.setProperty('--scene-fade', duration + 'ms');
+    profileName.style.setProperty('--scene-tint', 'rgb(' + tint.join(' ') + ')');
+    previousTint = tint;
+  }
+
+  // Read just the incoming frame. CSS interpolates the colour on the video's easing curve.
+  function beginSceneFade(video, duration) {
+    const sample = sampleScene(video);
+    if (!sample) return;
+    applySceneTint(sample.map(v => Math.round(115 + v * .55)), duration);
+  }
+
+  function updateSceneTint() {
+    const video = specialVideo.dataset.foreground === '1' ? specialVideo : backgroundVideo;
+    if (switchingBackground && video === backgroundVideo) return;
+    if (!sampleContext || document.hidden || video.paused || video.readyState < 2) return;
+    if (sampledVideo !== video) { sampledVideo = video; sceneHistory.length = 0; }
+    const now = performance.now();
+    if (now - lastSample < 600) return;
+    lastSample = now;
+
+    const sample = sampleScene(video);
+    if (!sample) return;
+    sceneHistory.push(sample);
     if (sceneHistory.length < 3) return;
     if (sceneHistory.length > 3) sceneHistory.shift();
-    const tint = sums.map((_, channel) => {
+    const tint = sample.map((_, channel) => {
       const [a, b, c] = sceneHistory.map(sample => sample[channel]);
       const median = a + b + c - Math.max(a, b, c) - Math.min(a, b, c);
       return Math.round(115 + median * 0.55);
     });
-    if (previousTint && tint.every((v, i) => Math.abs(v - previousTint[i]) < 5)) return;
-    profileName.style.setProperty('--scene-tint', 'rgb(' + tint.join(' ') + ')');
-    previousTint = tint;
+    applySceneTint(tint, 700);
   }
   for (const video of normalVideos) {
     video.addEventListener('timeupdate', () => {
@@ -1001,84 +919,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   
-  try {
-    const existingActivityEls = document.querySelectorAll('.handle-activity');
-    existingActivityEls.forEach(el => {
-      try {
-        
-        el.querySelectorAll('.handle-spotify-img').forEach(n=>n.remove());
-      } catch(e){}
-      try {
-        
-        const txt = (el.textContent || '').toString();
-        const cleaned = txt.replace(/Spotify\s*[-–—:\s]*/ig, '').trim();
-        if (cleaned !== txt) el.textContent = cleaned;
-      } catch (e) {}
-    });
-  } catch (e) {}
-
-  
-  try {
-    const sanitize = (el) => {
-      if (!el) return;
-      try { el.querySelectorAll('.handle-spotify-img').forEach(n=>n.remove()); } catch(e){}
-      try {
-        const txt = (el.textContent || '').toString();
-        const cleaned = txt.replace(/Spotify\s*[-–—:\s]*/ig, '').trim();
-        if (cleaned !== txt) el.textContent = cleaned;
-      } catch(e){}
-    };
-    
-    const pending = new Set();
-    let pendingTimer = null;
-    const scheduleProcess = () => {
-      if (pendingTimer) return;
-      pendingTimer = setTimeout(() => {
-        try {
-          pending.forEach(el => { try { sanitize(el); } catch(e){} });
-        } catch(e) {}
-        pending.clear();
-        pendingTimer = null;
-      }, 80);
-    };
-
-    const mo = new MutationObserver(muts => {
-      try {
-        
-        if (!muts || muts.length > 200) {
-          
-          document.querySelectorAll && document.querySelectorAll('.handle-activity').forEach(el => pending.add(el));
-          scheduleProcess();
-          return;
-        }
-
-        for (const m of muts) {
-          if (m.type === 'characterData') {
-            const parent = m.target && m.target.parentElement;
-            if (parent && parent.classList && parent.classList.contains('handle-activity')) pending.add(parent);
-          }
-          if (m.addedNodes && m.addedNodes.length) {
-            m.addedNodes.forEach(n => {
-              if (!n) return;
-              if (n.nodeType === Node.ELEMENT_NODE) {
-                if (n.classList && n.classList.contains('handle-activity')) pending.add(n);
-                try {
-                  n.querySelectorAll && n.querySelectorAll('.handle-activity').forEach(a=>pending.add(a));
-                } catch(e){}
-              }
-            });
-          }
-        }
-        if (pending.size) scheduleProcess();
-      } catch(e) { }
-    });
-
-    
-    const observeRoot = document.querySelector('.discord-handle') || document.querySelector('.discord-copy-button');
-    if (observeRoot) mo.observe(observeRoot, { childList: true, subtree: true, characterData: true });
-  } catch(e) {}
-
-
   const startMessage = "Bendiciones";
   let startTextContent = '';
   let startIndex = 0;
@@ -1215,22 +1055,6 @@ document.addEventListener('DOMContentLoaded', () => {
     noticeTimer = setTimeout(() => notice.classList.remove('visible'), 3200);
   }
 
-  function hasSoftwareRenderer() {
-    let gl;
-    try {
-      gl = document.createElement('canvas').getContext('webgl', { antialias: false });
-      const info = gl?.getExtension('WEBGL_debug_renderer_info');
-      if (!info) return false;
-      const renderer = gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
-      return /swiftshader|llvmpipe|softpipe|swrast|microsoft basic render driver|software rasterizer/i.test(renderer);
-    } catch {
-      return false;
-    } finally {
-      try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
-    }
-  }
-  if (hasSoftwareRenderer()) showMediaNotice('Renderizado por software');
-
   let volumeFadeTimer;
   function stopVolumeFade() {
     clearTimeout(volumeFadeTimer);
@@ -1346,6 +1170,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const lastKey = '__bgVideoLastIndex';
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   const blendDuration = 540;
+  const backgroundFadeMs = 1150;
   const replayVolume = .03;
   let specialRun = null;
   let switchingBackground = false;
@@ -1473,7 +1298,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function blendVideos(run, target, render, stillPlayable = () => true) {
     run.cancelBlend?.();
     const from = run.mix;
-    const duration = motionPreference.matches ? 0 : blendDuration;
+    const duration = motionPreference.matches ? 0 : (run.duration ?? blendDuration);
     if (!duration || from === target) {
       if (!stillPlayable()) return Promise.resolve(false);
       render(target);
@@ -1556,7 +1381,13 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
           await playReady(incoming);
           if (outgoing) {
-            const mix = { mix: 0 };
+            // Keep the outgoing layer opaque until the new video covers it.
+            const remainingMs = (outgoing.duration - outgoing.currentTime) * 1000 / outgoing.playbackRate;
+            const duration = Number.isFinite(remainingMs) && remainingMs > 0
+              ? Math.min(backgroundFadeMs, Math.max(blendDuration, remainingMs))
+              : backgroundFadeMs;
+            const mix = { mix: 0, duration };
+            beginSceneFade(incoming, motionPreference.matches ? 0 : duration);
             const render = amount => {
               mix.mix = amount;
               incoming.style.opacity = String(amount);
@@ -1570,9 +1401,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!completed) throw new Error('Background interrupted during the fade');
           }
         } catch {
-          incoming.removeAttribute('data-incoming');
           incoming.style.removeProperty('opacity');
-          if (outgoing) setVideoVolume(outgoing, volume);
+          if (outgoing) {
+            setVideoVolume(outgoing, volume);
+            if (incoming.hasAttribute('data-incoming')) beginSceneFade(outgoing, 300);
+          }
+          incoming.removeAttribute('data-incoming');
           unloadVideo(incoming);
           consumeBackground(index, false);
           continue;
@@ -1614,6 +1448,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (remaining <= 5 && !standbyVideo.hasAttribute('src')) {
       const index = nextBackgroundIndex(new Set([lastBackgroundIndex]));
       prepareBackground(standbyVideo, index);
+    }
+    // Start on the final pass while both layers can still move. Keep ended as a fallback.
+    if (!motionPreference.matches && !video.seeking && !video.paused &&
+        remaining > 0 && remaining <= backgroundFadeMs / 1000 + .18) {
+      advanceBackground();
     }
   }
 
@@ -2145,6 +1984,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const activity = card.querySelector('.handle-activity');
   const status = card.querySelector('.handle-status');
   const album = card.querySelector('.handle-album-art');
+  const cover = card.querySelector('.track-cover');
+  const halo = cover.querySelector('.track-halo');
+  const clearCover = followPointer(cover, (x, y) => {
+    cover.style.setProperty('--tilt-x', (0.5 - y) * 13 + 'deg');
+    cover.style.setProperty('--tilt-y', (x - 0.5) * 13 + 'deg');
+    cover.style.setProperty('--shine-x', x * 100 + '%');
+    cover.style.setProperty('--shine-y', y * 100 + '%');
+  });
   const fallbackAvatar = 'assets/profile.jpg';
   const fallbackAlbum = 'assets/spotify.png';
   const refreshMs = 10000;
@@ -2154,7 +2001,28 @@ document.addEventListener('DOMContentLoaded', () => {
     avatar.src = fallbackAvatar;
     avatar.onerror = () => { avatar.onerror = null; avatar.src = fallbackAvatar; };
   }
-  if (album) album.onerror = () => { album.onerror = null; album.src = fallbackAlbum; };
+  // Reuse the displayed bitmap as the glow. No cross-origin canvas or colour API.
+  album.onload = () => { halo.src = album.currentSrc; };
+
+  function trackLink(spotify, rich) {
+    for (const value of [spotify.track_id, spotify.track_url, spotify.url,
+      spotify.external_urls?.spotify, rich?.spotify_track_url, rich?.sync_id, rich?.syncId]) {
+      if (typeof value !== 'string') continue;
+      const match = /^(?:spotify:track:|https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/)?([a-zA-Z0-9]{22})(?:[?#].*)?$/.exec(value.trim());
+      if (match) return 'https://open.spotify.com/track/' + match[1];
+    }
+    return '';
+  }
+
+  function activityRow(kind, text) {
+    const row = document.createElement('span');
+    row.className = 'presence-' + kind;
+    row.title = text;
+    row.textContent = text;
+    return row;
+  }
+
+  let previousRows = '';
 
   function setImage(image, url, fallback) {
     if (!image || !url || image.dataset.source === url) return;
@@ -2172,7 +2040,8 @@ document.addEventListener('DOMContentLoaded', () => {
       ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${String(user.avatar).startsWith('a_') ? 'gif' : 'png'}?size=128`
       : '');
     if (avatarUrl) setImage(avatar, avatarUrl, fallbackAvatar);
-    if (name && (user.global_name || user.username)) name.textContent = user.global_name || user.username;
+    const displayName = user.global_name || user.username;
+    if (name && displayName && name.textContent !== displayName) name.textContent = displayName;
 
     const resolved = resolveStatusFromDesktop(data, data) || 'offline';
     if (status) {
@@ -2180,31 +2049,67 @@ document.addEventListener('DOMContentLoaded', () => {
       status.classList.add(resolved);
     }
 
-    const activities = filterIgnoredActivities(data.activities || []).filter(item => item && item.type !== 4);
-    const game = activities.find(item => item.type === 0 && item.name);
-    const spotifyActivity = activities.find(item => String(item.name || '').toLowerCase() === 'spotify');
+    const activities = filterIgnoredActivities(data.activities);
+    const isSpotify = item => String(item.name || '').trim().toLowerCase() === 'spotify';
+    const game = activities.find(item => (item.type === 0 || item.type === '0') &&
+      !isSpotify(item) && !isPlaceholderActivity(item.name));
+    const rich = activities.find(isSpotify);
     const listening = isListeningToSpotify(data);
-    const song = listening && data.spotify?.song
-      ? cleanSpotifySongDisplay(data.spotify.song)
-      : (spotifyActivity?.details ? cleanSpotifySongDisplay(spotifyActivity.details) : '');
-    const artist = listening && data.spotify?.artist
-      ? String(data.spotify.artist).trim()
-      : (spotifyActivity?.state ? String(spotifyActivity.state).trim() : '');
-    const line = song
-      ? (artist ? `${song} — ${artist}` : song)
-      : (game ? (game.state ? `${game.name} — ${game.state}` : game.name) : '');
-    if (activity) activity.textContent = line;
-    card.classList.toggle('is-idle', !line.trim() && !(listening && data.spotify?.album_art_url));
-
-    const artUrl = listening ? data.spotify?.album_art_url : '';
-    if (artUrl) {
-      setImage(album, artUrl, fallbackAlbum);
-      if (album) album.style.display = '';
-      setHandleMusicState(true);
-    } else {
-      if (album) { album.removeAttribute('data-source'); album.style.display = 'none'; }
-      setHandleMusicState(false);
+    const spotify = data.spotify || {};
+    const title = String(spotify.song || rich?.details || '').trim();
+    const song = listening && !isPlaceholderActivity(title) ? title : '';
+    const artists = spotify.artist || spotify.artists || rich?.state || '';
+    const artist = song && (Array.isArray(artists)
+      ? artists.map(a => a?.name || a).filter(a => typeof a === 'string').join(', ')
+      : String(artists).trim().replace(/\s*;\s*/g, ', '));
+    const gameName = game ? String(game.name).trim() : '';
+    const key = JSON.stringify([gameName, song, artist]);
+    if (key !== previousRows) {
+      previousRows = key;
+      if (_offlineTickerId) stopOfflineTicker(activity);
+      const rows = [];
+      if (song) rows.push(activityRow('song', song));
+      if (artist) rows.push(activityRow('artist', artist));
+      if (gameName) {
+        const row = activityRow('game', gameName);
+        row.insertAdjacentHTML('afterbegin', `
+          <svg class="gamepad" viewBox="0 0 24 18" role="img" aria-label="Jugando a" focusable="false"
+               fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7.2 2.7h9.6c3 0 4 2.1 4.7 5.2l1 5a2.3 2.3 0 0 1-3.9 2.1l-2.9-3H8.3l-2.9 3a2.3 2.3 0 0 1-3.9-2.1l1-5C3.2 4.8 4.2 2.7 7.2 2.7Z"/>
+            <path d="M5.2 7.5h4.2M7.3 5.4v4.2"/>
+            <circle cx="15.3" cy="8.6" r="1.15"/>
+            <circle cx="18.1" cy="6.1" r="1.15"/>
+          </svg>`.trim());
+        rows.push(row);
+      }
+      activity.replaceChildren(...rows);
+      card.classList.toggle('is-idle', !rows.length);
     }
+
+    const artUrl = song && (spotify.album_art_url || rich?.image_url);
+    if (artUrl) {
+      const href = trackLink(spotify, rich);
+      const label = [song, artist].filter(Boolean).join(' · ');
+      if (href) {
+        cover.href = href;
+        cover.setAttribute('aria-label', 'Abrir en Spotify' + (label ? ' · ' + label : ''));
+      } else {
+        cover.removeAttribute('href');
+        cover.removeAttribute('aria-label');
+      }
+      album.alt = href ? '' : (label ? 'Portada de ' + label : 'Portada en Spotify');
+      setImage(album, artUrl, fallbackAlbum);
+      album.style.display = '';
+    } else {
+      clearCover();
+      cover.removeAttribute('href');
+      cover.removeAttribute('aria-label');
+      album.removeAttribute('data-source');
+      album.removeAttribute('src');
+      halo.removeAttribute('src');
+    }
+    cover.hidden = !artUrl;
+    setHandleMusicState(Boolean(artUrl));
 
     _discordHasEverLoaded = true;
     try { hideDiscordLoading(); } catch (e) {}

@@ -2457,7 +2457,7 @@
         
 
     </style>
-    <link rel="stylesheet" href="redesign.css?v=4">
+    <link rel="stylesheet" href="redesign.css?v=5">
 </head>
 <body class="home-theme" onload="initMedia()">
     <script>
@@ -2789,12 +2789,8 @@
                 copy.style.transformOrigin = (box.left - x) + 'px ' + (box.top - y) + 'px';
                 return copy;
             };
-            let movingRainbow, footerRainbow;
             const clear = () => {
                 window.removeEventListener('resize', clear);
-                if (footerRainbow && Number.isFinite(movingRainbow?.currentTime)) {
-                    footerRainbow.currentTime = movingRainbow.currentTime;
-                }
                 for (const animation of animations) animation.cancel();
                 layer.remove();
                 overlay.classList.remove('signature-departed');
@@ -2802,109 +2798,49 @@
             };
 
             try {
-                const glyphs = parts.map(([source, target]) => {
-                    if (!source || !target) return null;
-                    const from = textBox(source), to = textBox(target);
-                    if (!from.width || !from.height || !to.width || !to.height) return null;
-                    return { source, target, from, to };
-                });
-                if (glyphs.some(glyph => !glyph)) { clear(); return; }
+                const boxes = parts.map(([source, target]) => ({
+                    source, target, from: textBox(source), to: textBox(target)
+                }));
+                if (boxes.some(({ from, to }) => !from.width || !to.width)) return clear();
 
-                // Both words ride the same path. They keep the stacked layout first,
-                // then the top line slides left before settling onto the bottom line.
+                // Follow one continuous path. Move the label sideways before closing the line gap.
                 const center = box => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
-                const fromAnchor = center(glyphs[1].from), toAnchor = center(glyphs[1].to);
-                const lerp = (a, b, t) => a + (b - a) * t;
-                const { from: largeFrac, to: smallFrac } = glyphs[1];
-                const introScale = largeFrac.height / smallFrac.height;
-                const rowScale = 1 / introScale;
-                const stages = [
-                    { offset: 0, travel: 0, scale: 1, side: 0, line: 0, size: 0, labelSize: 0 },
-                    { offset: .41, travel: .52, scale: .54, side: 0, line: 0, size: 0, labelSize: .36 },
-                    { offset: .68, travel: .78, scale: rowScale, side: 1, line: 0, size: 0, labelSize: 1 },
-                    { offset: .88, travel: .95, scale: rowScale, side: 1, line: 1, size: 1, labelSize: 1 },
-                    { offset: 1, travel: 1, scale: rowScale, side: 1, line: 1, size: 1, labelSize: 1 }
-                ];
-
-                for (const { source, target, from, to } of glyphs) {
-                    const isLabel = source === glyphs[0].source;
-                    // Use the footer's exact glyph for frac so handoff cannot resize it.
-                    const origin = isLabel ? makeCopy(source, from) : makeCopy(target, to);
-                    const a = center(from), z = center(to);
-                    const poses = stages.map(step => {
-                        const size = isLabel ? step.labelSize : step.size;
-                        const scale = isLabel ? 1 : step.scale;
-                        const width = lerp(from.width * scale, to.width, size);
-                        const height = lerp(from.height * scale, to.height, size);
-                        let stackedY = (a.y - fromAnchor.y) * step.scale;
-                        if (isLabel && step.offset > 0 && !step.side) {
-                            // Leave space for the larger word without shrinking this line too far.
-                            stackedY = Math.min(stackedY, -(glyphs[1].from.height * step.scale + height) / 2 - 3);
+                const start = center(boxes[1].from), end = center(boxes[1].to);
+                const mix = (a, b, t) => a + (b - a) * t;
+                const ease = (lo, hi, t) => {
+                    const u = Math.max(0, Math.min(1, (t - lo) / (hi - lo)));
+                    return u * u * (3 - 2 * u);
+                };
+                const timing = { duration: 990, easing: 'cubic-bezier(.33,.04,.22,1)', fill: 'both' };
+                for (const { source, target, from, to } of boxes) {
+                    const first = center(from), last = center(to);
+                    // Crossfade exact type styles along the same trajectory, including the rainbow phase.
+                    for (const arriving of [false, true]) {
+                        const node = arriving ? target : source;
+                        const rect = arriving ? to : from;
+                        const copy = makeCopy(node, rect);
+                        const pan = node.getAnimations().find(a => a.animationName === 'rainbow-pan');
+                        if (pan) {
+                            copy.style.removeProperty('background-position');
+                            copy.style.animation = 'rainbow-pan 1.2s linear infinite';
+                            const moving = copy.getAnimations().find(a => a.animationName === 'rainbow-pan');
+                            if (moving) moving.currentTime = pan.currentTime;
                         }
-                        return {
-                            offset: step.offset,
-                            x: lerp(fromAnchor.x, toAnchor.x, step.travel)
-                                + lerp((a.x - fromAnchor.x) * step.scale, z.x - toAnchor.x, step.side),
-                            y: lerp(fromAnchor.y, toAnchor.y, step.travel)
-                                + lerp(stackedY, z.y - toAnchor.y, step.line),
-                            width, height
-                        };
-                    });
-                    // Round the last two joins and ease into the resting point without a bounce.
-                    const approach = poses.slice(0, 3);
-                    const speed = (a, b, key) => (b[key] - a[key]) / (b.offset - a.offset);
-                    const tangent = (a, b) => a * b > 0 ? 2 * a * b / (a + b) : 0;
-                    for (let i = 2; i < poses.length - 1; i++) {
-                        const previous = poses[i - 1], a = poses[i], b = poses[i + 1], next = poses[i + 2];
-                        const dt = b.offset - a.offset;
-                        for (let n = 1; n <= 8; n++) {
-                            const u = n / 8, u2 = u * u, u3 = u2 * u;
-                            const pose = { offset: lerp(a.offset, b.offset, u) };
-                            for (const key of ['x', 'y', 'width', 'height']) {
-                                const incoming = speed(previous, a, key), segment = speed(a, b, key);
-                                const m0 = i === 2 && incoming * segment > 0
-                                    ? Math.sign(segment) * Math.min(Math.abs(incoming), 2 * Math.abs(segment))
-                                    : tangent(incoming, segment);
-                                const m1 = next ? tangent(segment, speed(b, next, key)) : 0;
-                                pose[key] = (2 * u3 - 3 * u2 + 1) * a[key] + (u3 - 2 * u2 + u) * dt * m0
-                                    + (3 * u2 - 2 * u3) * b[key] + (u3 - u2) * dt * m1;
-                            }
-                            approach.push(pose);
-                        }
-                    }
-                    const keyframes = box => approach.map(pose => {
-                        const phase = pose.offset;
-                        const fracScale = phase <= .41 ? lerp(introScale, introScale * .54, phase / .41)
-                            : phase < .68 ? lerp(introScale * .54, 1, (phase - .41) / .27) : 1;
-                        const scale = isLabel ? Math.min(pose.width / box.width, pose.height / box.height) : fracScale;
-                        const x = pose.x - box.left - box.width * scale / 2;
-                        const y = pose.y - box.top - box.height * scale / 2;
-                        return { offset: pose.offset, transform: 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')' };
-                    });
-                    const timing = { duration: 1380, fill: 'both' };
-                    const motion = { ...timing, easing: 'cubic-bezier(.30,.08,.40,.96)' };
-                    animations.push(origin.animate(keyframes(isLabel ? from : to), motion));
-                    if (!isLabel) {
-                        // This word only changes position and scale; keep the intro lettering.
-                        const phase = source.getAnimations().find(animation => animation.animationName === 'rainbow-pan')?.currentTime;
-                        if (Number.isFinite(phase)) {
-                            origin.style.removeProperty('background-position');
-                            origin.style.animation = 'rainbow-pan 1.2s linear infinite';
-                            movingRainbow = origin.getAnimations().find(animation => animation.animationName === 'rainbow-pan');
-                            if (movingRainbow) movingRainbow.currentTime = phase;
-                            footerRainbow = target.getAnimations().find(animation => animation.animationName === 'rainbow-pan');
-                        }
-                        continue;
-                    }
-                    const landing = makeCopy(target, to);
-                    animations.push(landing.animate(keyframes(to), motion));
-                    for (const [copy, startOpacity] of [[origin, 1], [landing, 0]]) {
-                        animations.push(copy.animate([
-                            { opacity: startOpacity },
-                            { opacity: startOpacity, offset: .38, easing: 'ease-in-out' },
-                            { opacity: 1 - startOpacity, offset: .91 },
-                            { opacity: 1 - startOpacity }
-                        ], timing));
+                        const frames = Array.from({ length: 41 }, (_, i) => {
+                            const t = i / 40;
+                            const x = mix(start.x, end.x, t) + mix(first.x - start.x, last.x - end.x, ease(.24, .81, t));
+                            const y = mix(start.y, end.y, t) + mix(first.y - start.y, last.y - end.y, ease(.36, .99, t));
+                            const height = mix(from.height, to.height, ease(0, .98, t));
+                            const scale = height / rect.height;
+                            const dx = x - rect.left - rect.width * scale / 2;
+                            const dy = y - rect.top - rect.height * scale / 2;
+                            const fade = ease(.69, .94, t);
+                            return {
+                                transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + scale + ')',
+                                opacity: arriving ? fade : 1 - fade
+                            };
+                        });
+                        animations.push(copy.animate(frames, timing));
                     }
                 }
                 document.body.classList.add('signature-in-flight');
@@ -3202,7 +3138,10 @@
                                             </div>
                                             
                                             <span id="discord-copy-status" role="status" aria-atomic="true"></span>
-                                            <img class="handle-album-art" src="" alt="Album art" style="display:none;" data-generated="false">
+                                            <a class="track-cover" target="_blank" rel="noopener noreferrer" hidden>
+                                                <img class="track-halo" alt="" aria-hidden="true">
+                                                <span class="track-face"><img class="handle-album-art" alt=""></span>
+                                            </a>
                                         </div>
 
                                         
@@ -3279,7 +3218,7 @@
 
 
     <script src="backgrounds.js" defer></script>
-    <script src="script.js?v=3"></script>
+    <script src="script.js?v=4"></script>
     <script src="roblox-card.js"></script>
 
 

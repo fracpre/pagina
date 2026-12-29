@@ -200,7 +200,7 @@ body:has(#background[data-special="rapunzel"]) #profile-block {
 #profile-block #profile-name {
   color: var(--scene-tint, #e1dbe5) !important;
   opacity: var(--profile-detail-opacity, 1) !important;
-  transition: color 700ms ease-in-out, opacity 540ms ease !important;
+  transition: color var(--scene-fade, 700ms) cubic-bezier(.333, 0, .667, 1), opacity 540ms ease !important;
   font-family: "Trade Winds", cursive !important;
   font-size: clamp(24px, 5vw, 32px) !important;
   font-weight: 400 !important;
@@ -353,20 +353,42 @@ body:has(video[data-special="rapunzel"]) .flower-vein {
 #media-notice {
   position: fixed;
   z-index: 10002;
-  top: max(12px, env(safe-area-inset-top));
+  top: max(16px, env(safe-area-inset-top));
   left: 50%;
-  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
   max-width: calc(100vw - 24px);
-  padding: 6px 12px;
-  border-radius: 12px;
-  background: rgb(16 15 20 / 78%);
-  color: #f3eff5;
-  font: 500 12px/1.45 system-ui, sans-serif;
+  padding: 7px 13px;
+  border-radius: 24px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  background: linear-gradient(115deg, rgb(60 58 72 / 65%), rgb(29 30 39 / 62%));
+  backdrop-filter: blur(12px) saturate(125%);
+  box-shadow: inset 0 1px rgb(255 255 255 / 8%), 0 4px 16px #09081126;
+  color: #faf8fc;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 240ms ease;
+  visibility: hidden;
+  transform: translate(-50%, -6px);
+  transition: opacity 210ms ease, transform 280ms cubic-bezier(.2,.7,.25,1), visibility 0s 280ms;
 }
-#media-notice.visible { opacity: 1; }
+#media-notice::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='white' d='M2 7h3l5-4v14l-5-4H2z'/%3E%3Cpath fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' d='M13 7q3 3 0 6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#media-notice.visible {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 0s;
+}
+
 #profile-block .badge-container {
   flex: 0 0 auto;
   width: 32px !important;
@@ -492,8 +514,13 @@ body:has(video[data-special="rapunzel"]) .flower-vein {
   top: auto !important;
   margin: 0 !important;
   transform: none !important;
-  width: auto !important;
+  box-sizing: border-box;
+  width: min(414px, 100%) !important;
+  min-width: 0 !important;
+  min-height: 110px;
   max-width: 100% !important;
+  padding: 12px clamp(4px, 2vw, 16px) !important;
+  gap: clamp(8px, 2vw, 14px);
   border: 0 !important;
   border-radius: 14px !important;
   background: transparent !important;
@@ -502,8 +529,10 @@ body:has(video[data-special="rapunzel"]) .flower-vein {
 }
 
 #profile-block .handle-inner {
-  padding: 14px 18px !important;
-  gap: 14px !important;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 !important;
+  gap: clamp(8px, 2.8vw, 14px) !important;
 }
 
 #profile-block .handle-avatar-wrap,
@@ -517,11 +546,14 @@ body:has(video[data-special="rapunzel"]) .flower-vein {
 }
 
 #profile-block .handle-name,
-#profile-block .handle-name-text {
-  color: #f5f5f7 !important;
-  font-size: 16px !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.01em !important;
+#profile-block .handle-name-text,
+#profile-block .handle-copy-text {
+  font-family: "Zalando Sans Expanded", system-ui, sans-serif !important;
+  color: #fffcff !important;
+  font-size: clamp(14px, 4vw, 16px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -.035em !important;
+  text-shadow: 0 1px 3px #0e0a1dcc, 0 2px 9px #08051c80;
 }
 
 #profile-block .handle-name[data-copy-discord] {
@@ -927,10 +959,57 @@ body.intro-opening #profile-block:not(.show) { opacity: 0 !important; pointer-ev
 #profile-block .footer-social-steam {
   transition: opacity .2s ease, transform .2s ease !important;
 }
-#profile-block .footer-social-vertical > a:hover,
-#profile-block .footer-social-center > :is(a, .discord-copy-button):hover {
-  opacity: .8 !important;
-  transform: translateY(var(--icon-lift)) !important;
+/* The white logo stays underneath a colour layer clipped to the same artwork. */
+.footer-social-center a[href*="instagram.com"] {
+  --network: #ff538f;
+  --brand-paint: radial-gradient(circle at 23% 88%, #ffde66 7%, #ff773e 28%, #fa337e 51%, #ab47eb 73%, #5866ff);
+}
+.footer-social-center .discord-copy-button { --network: #7785ff; }
+.footer-social-center a[aria-label="Roblox"] { --network: #5484ff; }
+.footer-social-spotify { --network: #1ed760; }
+.footer-social-steam {
+  --network: #63cbff;
+  --brand-paint: linear-gradient(155deg, #a5eaff 20%, #239fef 67%, #1766ac);
+}
+#profile-block .footer-social-vertical .social-reflection {
+  position: relative !important;
+  --spot: var(--social-point, 50% 50%);
+}
+#profile-block .footer-social-vertical .social-reflection::before,
+#profile-block .footer-social-vertical .social-reflection::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+#profile-block .footer-social-vertical .social-reflection::before {
+  background: radial-gradient(circle at var(--spot), var(--network), transparent 66%);
+  border-radius: 50%;
+  filter: blur(5px);
+}
+#profile-block .footer-social-vertical .social-reflection::after {
+  background: radial-gradient(circle at var(--spot), #fff7, transparent 38%),
+              var(--brand-paint, linear-gradient(var(--network), var(--network)));
+  mask: var(--social-mask) center / 26px 26px no-repeat;
+}
+#profile-block .footer-social-vertical .social-reflection.pointer-lit::before {
+  opacity: .43;
+}
+#profile-block .footer-social-vertical .social-reflection.pointer-lit::after {
+  opacity: 1;
+  transition-duration: 140ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #profile-block .footer-social-vertical .social-reflection.pointer-lit {
+    transform: translateY(var(--icon-lift)) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #profile-block .footer-social-vertical .social-reflection {
+    --spot: 50% 50%;
+  }
 }
 
 #profile-block .footer-social-center > .discord-copy-button {
@@ -1041,4 +1120,149 @@ button:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Keep the live video tint on the original letters. Only the highlight is masked. */
+#profile-block #profile-name::after {
+  content: attr(data-glint);
+  content: attr(data-glint) / "";
+  position: absolute;
+  inset: 0;
+  color: #ffda7c;
+  -webkit-text-fill-color: currentColor;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 0 .22em #ffb939a6;
+  mask-image: radial-gradient(ellipse 1.08em 1.3em at var(--glint-x) var(--glint-y), #000 12%, transparent 98%);
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+  pointer-events: none;
+}
+#profile-block #profile-name.pointer-lit::after { opacity: .96; transition-duration: 95ms; }
+
+#profile-block .handle-text-content { flex: 1 1 0; }
+#profile-block .handle-name-line,
+#profile-block .handle-name,
+#profile-block .handle-name-text,
+#profile-block .handle-activity.has-content,
+#profile-block .handle-activity > span {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#profile-block .handle-name-line { overflow: visible; }
+#profile-block .handle-name { transform: none !important; grid-template-columns: minmax(0, 1fr); }
+#profile-block .handle-name-text { display: block; }
+#profile-block .handle-activity.has-content {
+  align-items: stretch;
+  margin-top: 4px;
+  line-height: 1.25;
+  gap: 1px;
+}
+#profile-block .handle-activity.has-content > span {
+  display: block;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
+  text-shadow: 0 1px 3px #080613cc, 0 1px 7px #08061380;
+}
+.presence-game {
+  color: #f7f6fa;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  line-height: 18px;
+}
+.presence-game .gamepad {
+  display: inline-block;
+  width: 18px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: #e6e5f6;
+  filter: drop-shadow(0 1px 2px #0b071d99);
+}
+.gamepad circle {
+  stroke: none;
+  fill: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gamepad circle { animation: gamepad-tap 6s ease-in-out infinite; }
+  .gamepad circle:last-child { animation-delay: 180ms; }
+}
+@keyframes gamepad-tap {
+  0%, 74%, 85%, 100% { opacity: .8; fill: currentColor; }
+  79% { opacity: 1; fill: #ffda7c; }
+}
+.presence-song ~ .presence-game { margin-top: 3px; }
+.presence-song {
+  color: #fffefa;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -.018em;
+}
+.presence-artist {
+  color: #e1dee9;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .012em;
+}
+@media (max-width: 360px) {
+  .presence-game { font-size: 12px; }
+}
+
+.track-cover:not([hidden]) {
+  position: relative;
+  display: block;
+  flex: none;
+  width: clamp(44px, 14vw, 64px);
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background: #afa4c31a;
+  isolation: isolate;
+}
+.track-face, .track-halo, .track-face::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.track-halo {
+  filter: blur(10px) saturate(1.35);
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.track-face {
+  box-shadow: 0 4px 12px #090a0d40;
+  transition: transform 320ms cubic-bezier(.2,.7,.25,1);
+}
+#profile-block .track-face .handle-album-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: static;
+  transform: none;
+  border-radius: inherit;
+  box-shadow: none;
+  will-change: auto;
+}
+.track-face::after {
+  content: "";
+  opacity: 0;
+  background: radial-gradient(circle at var(--shine-x) var(--shine-y), #fff5, transparent 62%);
+  box-shadow: inset 0 0 0 1px #fff3;
+  transition: opacity 185ms ease;
+}
+.track-cover.pointer-lit .track-face::after { opacity: .82; }
+.track-cover.pointer-lit .track-halo { opacity: .68; }
+@media (prefers-reduced-motion: no-preference) {
+  .track-cover.pointer-lit .track-face {
+    transform: perspective(350px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    transition-duration: 90ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #media-notice, #media-notice.visible { transform: translateX(-50%); transition: opacity 100ms linear; }
+  #profile-block #profile-name::after, .track-halo, .track-face::after { transition: none; }
 }
