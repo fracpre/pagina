@@ -2143,14 +2143,22 @@ document.addEventListener('DOMContentLoaded', () => {
     cover.style.setProperty('--shine-x', x * 100 + '%');
     cover.style.setProperty('--shine-y', y * 100 + '%');
   });
-  const fallbackAvatar = 'assets/profile.jpg';
   const fallbackAlbum = 'assets/spotify.png';
   const refreshMs = 10000;
   let loading = false;
 
-  if (avatar) {
-    avatar.src = fallbackAvatar;
-    avatar.onerror = () => { avatar.onerror = null; avatar.src = fallbackAvatar; };
+  const avatarWrap = avatar?.closest('.handle-avatar-wrap');
+  function showRealAvatar(url) {
+    if (!avatar || !url || avatar.dataset.source === url) return;
+    avatarWrap?.classList.add('presence-avatar-pending');
+    avatar.dataset.source = url;
+    avatar.onload = () => avatarWrap?.classList.remove('presence-avatar-pending');
+    avatar.onerror = () => {
+      avatarWrap?.classList.add('presence-avatar-pending');
+      avatar.removeAttribute('data-source');
+      avatar.removeAttribute('src');
+    };
+    avatar.src = url;
   }
   // Reuse the displayed bitmap as the glow. No cross-origin canvas or colour API.
   album.onload = () => { halo.src = album.currentSrc; };
@@ -2190,9 +2198,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const avatarUrl = user.avatar_url || (user.id && user.avatar
       ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${String(user.avatar).startsWith('a_') ? 'gif' : 'png'}?size=128`
       : '');
-    if (avatarUrl) setImage(avatar, avatarUrl, fallbackAvatar);
     const displayName = user.global_name || user.username;
-    if (name && displayName && name.textContent !== displayName) name.textContent = displayName;
+    if (typeof displayName !== 'string' || !displayName.trim()) return;
+    if (name && name.textContent !== displayName) name.textContent = displayName;
+    if (avatarUrl) showRealAvatar(avatarUrl);
 
     const resolved = resolveStatusFromDesktop(data, data) || 'offline';
     if (status) {
@@ -2264,6 +2273,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     _discordHasEverLoaded = true;
     try { hideDiscordLoading(); } catch (e) {}
+    if (card.classList.contains('presence-pending')) {
+      card.classList.remove('presence-pending');
+      card.classList.add('presence-revealed');
+      card.removeAttribute('inert');
+      card.setAttribute('aria-busy', 'false');
+    }
   }
 
   async function refreshPresence() {

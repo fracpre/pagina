@@ -1325,3 +1325,10 @@ body.cinema #close-cinema { pointer-events: auto; }
   .controls button, body.home-theme #profile-block::before, .profile-credit, .profile-credit:not(.in-transit) .rainbow-text,
   #profile-block, #profile-block.show, #profile-block.profile-appear { transition: none !important; }
 }
+
+/* Do not render fabricated Discord profile values while presence is loading. */
+#discord-handle-global.presence-pending { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+#discord-handle-global .presence-avatar-pending { visibility: hidden !important; }
+#discord-handle-global.presence-revealed { animation: presence-reveal 220ms ease-out both; }
+@keyframes presence-reveal { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #discord-handle-global.presence-revealed { animation: none; } }
