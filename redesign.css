@@ -1250,6 +1250,7 @@ body.cinema #profile-block, body.cinema .profile-credit {
 .profile-credit { transition: opacity 420ms ease; }
 body.home-theme { touch-action: manipulation; }
 .controls { align-items: center; gap: 0; }
+.controls[hidden] { display: none !important; }
 .controls button[hidden], .controls #bg-cycle-button[hidden] { display: none !important; }
 .controls button, .controls #bg-cycle-button {
   display: grid !important;
@@ -1291,33 +1292,6 @@ body.home-theme { touch-action: manipulation; }
     background: #10131d55 !important;
     transform: translateY(-2px);
   }
-}
-.sound-control { position: relative; }
-.volume-pop {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0 0 3px;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 180ms ease, visibility 180ms;
-}
-.volume-pop input {
-  display: block;
-  box-sizing: content-box;
-  width: 94px;
-  height: 20px;
-  padding: 5px 12px;
-  margin: 0;
-  accent-color: white;
-  background: #0c0d16ac;
-  border-radius: 18px;
-}
-.sound-control:focus-within .volume-pop { visibility: visible; opacity: 1; }
-@media (hover: hover) {
-  .sound-control:focus-within:not(:hover):not(:has(:focus-visible, input:focus)) .volume-pop { visibility: hidden; opacity: 0; }
-  .sound-control:hover .volume-pop { visibility: visible; opacity: 1; }
 }
 body.cinema .controls > :not(#close-cinema) { display: none !important; }
 body.cinema .controls { pointer-events: none; }

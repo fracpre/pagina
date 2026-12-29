@@ -1,24 +1,25 @@
 let hasUserInteracted = false;
 
-// Keep the brand readable while the domain suffix types itself back in.
+// A slow blink, then a little wave. Rest between gestures.
 (() => {
-  const title = document.title;
+  const cat = 'ฅ^•ω•^ฅ';
+  const frames = [
+    [cat, 2700], ['ฅ^-ω-^ฅ', 320], [cat, 1800],
+    ['ฅ^•ω•^ノ', 540], ['ฅ^>ω<^ノ', 600], ['ฅ^•ω•^ノ', 460]
+  ];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let timer;
   function resetTitle() {
     clearTimeout(timer);
-    document.title = title;
-    if (document.hidden || motion.matches) return;
-    let length = title.length;
-    let direction = -1;
+    let index = 0;
     function tick() {
-      length += direction;
-      document.title = length === title.length ? title : title.slice(0, length) + '▏';
-      if (length === 4) direction = 1;
-      if (length === title.length) direction = -1;
-      timer = setTimeout(tick, length === title.length ? 6500 : length === 4 ? 700 : 230);
+      const [face, delay] = frames[index];
+      document.title = face;
+      if (document.hidden || motion.matches) return;
+      index = (index + 1) % frames.length;
+      timer = setTimeout(tick, delay);
     }
-    timer = setTimeout(tick, 4200);
+    tick();
   }
   document.addEventListener('visibilitychange', resetTitle);
   motion.addEventListener('change', resetTitle);
@@ -1107,15 +1108,14 @@ document.addEventListener('DOMContentLoaded', () => {
   function fadeVolume(target, duration, announce = false) {
     stopVolumeFade();
     const video = backgroundVideo;
-    if (video.dataset.manualAudio || video.dataset.special) return;
+    if (video.dataset.special) return;
     const start = video.volume;
     if (Math.abs(start - target) < .005) return;
     const started = performance.now();
     function step() {
-      if (video !== backgroundVideo || video.dataset.manualAudio || video.dataset.special) return;
+      if (video !== backgroundVideo || video.dataset.special) return;
       const t = Math.min(1, (performance.now() - started) / duration);
       setVideoVolume(video, start + (target - start) * t * t * (3 - 2 * t));
-      if (!specialRun) level.value = Math.round(video.volume * 100);
       if (t < 1) volumeFadeTimer = setTimeout(step, 30);
       else if (announce && !video.muted && video.volume < start - .005) {
         showMediaNotice('Volumen reducido');
@@ -1258,14 +1258,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // Portrait framing for the five local edits. Landscape keeps the original centre.
   const portraitFocus = { 2: 49, 4: 54, 5: 52, 7: 67, 8: 47 };
   const sound = document.getElementById('sound-toggle');
-  const level = document.getElementById('media-level');
   const play = document.getElementById('play-toggle');
-  const closeSpecial = document.getElementById('close-special');
+  const mediaControls = document.querySelector('.controls');
   const closeCinema = document.getElementById('close-cinema');
   let pausedByUser = false;
   let cinema = false;
   const currentVideo = () => specialRun ? specialVideo : backgroundVideo;
-  const wantsPause = () => specialRun ? specialRun.paused : pausedByUser;
 
   function prepareBackground(video, index) {
     if (Number(video.dataset.bgIndex) === index) return;
@@ -1288,17 +1286,17 @@ document.addEventListener('DOMContentLoaded', () => {
     bgCycleButton.disabled = locked || backgroundIndices.length === 0 || (hasBackground && backgroundIndices.length === 1);
     flower.disabled = locked || !hasBackground;
     bgCycleButton.hidden = Boolean(specialRun);
-    closeSpecial.hidden = !specialRun;
+    mediaControls.hidden = Boolean(specialRun);
     closeCinema.hidden = !cinema;
-    const busy = switchingBackground || !hasBackground || (specialRun && specialRun.phase !== 'playing');
-    for (const control of [sound, level, play]) control.disabled = Boolean(busy);
+    const busy = locked || !hasBackground;
+    for (const control of [sound, play]) control.disabled = Boolean(busy);
     const audible = !currentVideo().muted && currentVideo().volume > 0;
     sound.classList.toggle('is-on', audible);
-    play.classList.toggle('is-on', wantsPause());
-    sound.title = audible ? 'Silenciar' : 'Activar sonido';
-    play.title = wantsPause() ? 'Reproducir vídeo' : 'Pausar vídeo';
-    for (const button of [sound, play]) button.setAttribute('aria-label', button.title);
-    if (!busy) level.value = Math.round(currentVideo().volume * 100);
+    play.classList.toggle('is-on', pausedByUser);
+    sound.setAttribute('aria-label', audible ? 'Silenciar' : 'Activar sonido');
+    sound.setAttribute('aria-pressed', String(audible));
+    play.setAttribute('aria-label', pausedByUser ? 'Reproducir vídeo' : 'Pausar vídeo');
+    play.setAttribute('aria-pressed', String(pausedByUser));
   }
 
   function setVideoVolume(video, value) {
@@ -1361,7 +1359,7 @@ document.addEventListener('DOMContentLoaded', () => {
     else delete specialVideo.dataset.foreground;
     if (run.canSetVolume) {
       setVideoVolume(backgroundVideo, run.volume * (1 - amount));
-      setVideoVolume(specialVideo, (run.exitVolume ?? run.volume) * amount);
+      setVideoVolume(specialVideo, run.volume * amount);
     }
   }
 
@@ -1434,10 +1432,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const searched = new Set(outgoing ? [lastBackgroundIndex] : []);
     const volume = outgoing?.volume ?? .08;
     const muted = outgoing?.muted ?? true;
-    const manualAudio = outgoing?.dataset.manualAudio;
-    const targetVolume = outgoing && !manualAudio ? .22 : volume;
-    if (manualAudio) incoming.dataset.manualAudio = manualAudio;
-    else delete incoming.dataset.manualAudio;
+    const targetVolume = outgoing ? .22 : volume;
 
     try {
       let index;
@@ -1553,28 +1548,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   sound.addEventListener('click', () => {
+    if (specialRun) return;
     const video = currentVideo();
-    if (!video.volume) {
-      setVideoVolume(video, .22);
-      video.muted = false;
-    } else video.muted = !video.muted;
-    updateBackgroundControls();
-  });
-  level.addEventListener('input', () => {
-    const video = currentVideo();
-    if (!specialRun) {
-      stopVolumeFade();
-      video.dataset.manualAudio = '1';
-    }
-    setVideoVolume(video, Number(level.value) / 100);
-    video.muted = level.value === '0';
+    video.muted = !video.muted;
     updateBackgroundControls();
   });
   play.addEventListener('click', () => {
+    if (specialRun) return;
     const video = currentVideo();
-    if (specialRun) specialRun.paused = !specialRun.paused;
-    else pausedByUser = !pausedByUser;
-    if (wantsPause()) video.pause();
+    pausedByUser = !pausedByUser;
+    if (pausedByUser) video.pause();
     else playVideo(video).catch(() => {}).finally(updateBackgroundControls);
     updateBackgroundControls();
   });
@@ -1583,11 +1566,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.hidden || cinema) profilePicture.pause();
     else if (profilePicture.paused) profilePicture.play().catch(() => {});
     if (document.hidden) {
-      for (const video of [...normalVideos, specialVideo]) video.pause();
+      for (const video of normalVideos) video.pause();
     } else if (!specialRun && !switchingBackground && !backgroundVideo.hasAttribute('data-active')) {
       advanceBackground();
     } else if (specialRun?.phase === 'playing') {
-      if (!specialRun.paused) playVideo(specialVideo).catch(() => {});
+      if (specialVideo.paused && !specialVideo.ended) resumeSpecial(specialRun);
     } else resumeBackground();
   }
   document.addEventListener('visibilitychange', syncVisibility);
@@ -1619,20 +1602,12 @@ document.addEventListener('DOMContentLoaded', () => {
     } else tap = event;
   });
   closeCinema.addEventListener('click', () => setCinema(false));
-  function exitSpecial() {
-    const run = specialRun;
-    if (!run || run.phase === 'returning') return;
-    run.exiting = true;
-    run.complete?.();
-    finishSpecial(run);
+  function resumeSpecial(run) {
+    playVideo(specialVideo).catch(() => run.complete?.());
   }
-  closeSpecial.addEventListener('click', exitSpecial);
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    if (specialRun) exitSpecial();
-    else if (cinema) setCinema(false);
+    if (event.key === 'Escape' && cinema) setCinema(false);
   });
-  bgCycleButton.title = 'Cambiar fondo';
   bgCycleButton.addEventListener('click', advanceBackground);
 
   function resetSpecial(run) {
@@ -1659,7 +1634,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     run.phase = 'returning';
-    run.exitVolume = run.mix === 1 ? specialVideo.volume : run.volume;
     updateBackgroundControls();
     run.cancelBlend?.();
     // Resume the same element at its existing time while Rapunzel is still on top.
@@ -1680,8 +1654,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function waitForRapunzelEnd(run, lastClip) {
     return new Promise(resolve => {
+      // Release the UI if a connection stalls without firing a media error.
+      let lastTime = specialVideo.currentTime;
+      const watchdog = setInterval(() => {
+        if (!document.hidden && specialVideo.currentTime === lastTime) complete();
+        lastTime = specialVideo.currentTime;
+      }, 15000);
       run.complete = complete;
       function complete() {
+        clearInterval(watchdog);
         run.complete = null;
         specialVideo.removeEventListener('ended', complete);
         specialVideo.removeEventListener('error', complete);
@@ -1703,12 +1684,11 @@ document.addEventListener('DOMContentLoaded', () => {
   flower.addEventListener('click', async () => {
     if (specialRun || switchingBackground || !backgroundVideo.hasAttribute('data-active')) return;
     const run = {
-      phase: 'loading', keyboard: flower.matches(':focus-visible'), paused: false, mix: 0, volume: backgroundVideo.volume, muted: backgroundVideo.muted,
+      phase: 'loading', keyboard: flower.matches(':focus-visible'), mix: 0, volume: backgroundVideo.volume, muted: backgroundVideo.muted,
       backgroundMutedFallback: false
     };
     specialRun = run;
     updateBackgroundControls();
-    if (run.keyboard) closeSpecial.focus({ preventScroll: true });
     stopVolumeFade();
     backgroundVideo.dataset.special = 'rapunzel';
     setVideoVolume(specialVideo, 0);
@@ -1720,24 +1700,19 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
           await playReady(specialVideo);
         } catch {
-          if (run.exiting || run !== specialRun) break;
           specialVideo.pause();
           continue;
         }
-        if (run.exiting || run !== specialRun) break;
         if (run.phase === 'loading') {
           run.phase = 'entering';
           if (!run.canSetVolume && !specialVideo.muted) backgroundVideo.muted = true;
           await blendVideos(run, 1, amount => setSpecialMix(run, amount));
-          if (run.exiting || run !== specialRun) break;
           backgroundVideo.pause();
           run.phase = 'playing';
           updateBackgroundControls();
-          if (document.hidden) specialVideo.pause();
-          else if (specialVideo.paused) playVideo(specialVideo).catch(exitSpecial);
+          if (!document.hidden && specialVideo.paused && !specialVideo.ended) resumeSpecial(run);
         }
         await waitForRapunzelEnd(run, index === rapunzelClips.length - 1);
-        if (run.exiting) break;
       }
     } finally {
       await finishSpecial(run);

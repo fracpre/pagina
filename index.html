@@ -2432,7 +2432,7 @@
         
 
     </style>
-    <link rel="stylesheet" href="redesign.css?v=6">
+    <link rel="stylesheet" href="redesign.css?v=7">
 </head>
 <body class="home-theme" onload="initMedia()">
     <script>
@@ -2460,7 +2460,7 @@
             try {
                 window.addEventListener('wheel', function(e){ e.preventDefault(); }, { passive: false });
                 window.addEventListener('touchmove', function(e){
-                    if (!e.target.closest?.('input[type="range"]')) e.preventDefault();
+                    e.preventDefault();
                 }, { passive: false });
                 window.addEventListener('keydown', function(e){
                     const keys = ['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '];
@@ -2859,24 +2859,18 @@
         </div>
 
         <div class="controls" role="group" aria-label="Controles de fondo">
-            <div class="sound-control">
-                <button id="sound-toggle" type="button" aria-label="Activar sonido">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M3 9h4l5-4v14l-5-4H3Z"/>
-                        <path class="off" d="m16 10 5 5m0-5-5 5"/>
-                        <path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
-                    </svg>
-                </button>
-                <div class="volume-pop"><input id="media-level" aria-label="Volumen" type="range" min="0" max="100" value="22"></div>
-            </div>
+            <button id="sound-toggle" type="button" aria-label="Activar sonido">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+                    <path class="off" d="m16 10 5 5m0-5-5 5"/>
+                    <path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+                </svg>
+            </button>
             <button type="button" id="play-toggle" aria-label="Pausar vídeo">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M8 5v14m8-14v14"/><path class="on" d="m7 5 11 7-11 7Z"/></svg>
             </button>
             <button id="bg-cycle-button" class="bg-cycle-btn" type="button" aria-label="Cambiar fondo">
                 <svg viewBox="0 0 24 24" aria-hidden="true" class="bg-cycle-symbol"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>
-            </button>
-            <button type="button" id="close-special" aria-label="Salir de Rapunzel" hidden>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
             </button>
             <button type="button" id="close-cinema" aria-label="Mostrar perfil" hidden>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5M9 20v-5H4"/></svg>
@@ -3174,7 +3168,7 @@
 
 
     <script src="backgrounds.js" defer></script>
-    <script src="script.js?v=5"></script>
+    <script src="script.js?v=6"></script>
     <script src="roblox-card.js"></script>
 
 
