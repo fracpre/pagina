@@ -98,12 +98,8 @@ body::before {
   box-shadow: none !important;
 }
 
-body:has(#background[data-special="rapunzel"]) #profile-block {
-  --profile-detail-opacity: .18;
-}
-
 #profile-block :is(.profile-container, .profile-footer, .badge-container:not(:has(#rapunzel-flower))) {
-  opacity: var(--profile-detail-opacity, 1) !important;
+  opacity: 1 !important;
   transition: opacity 540ms ease, transform 600ms ease !important;
 }
 
@@ -199,7 +195,7 @@ body:has(#background[data-special="rapunzel"]) #profile-block {
 
 #profile-block #profile-name {
   color: var(--scene-tint, #e1dbe5) !important;
-  opacity: var(--profile-detail-opacity, 1) !important;
+  opacity: 1 !important;
   transition: color var(--scene-fade, 700ms) cubic-bezier(.333, 0, .667, 1), opacity 540ms ease !important;
   font-family: "Trade Winds", cursive !important;
   font-size: clamp(24px, 5vw, 32px) !important;
@@ -286,13 +282,13 @@ body:has(#background[data-special="rapunzel"]) #profile-block {
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:has(video[data-special="rapunzel"]) #rapunzel-flower,
-  #rapunzel-flower:focus-visible:enabled {
+  body:is([data-rapunzel="loading"], [data-rapunzel="entering"]) #rapunzel-flower,
+  #rapunzel-flower:focus-visible:enabled:where(:not([data-rapunzel-hold])) {
     --petal-travel: flower-light-travel;
     --petal-arrival: flower-tip-flash;
   }
   @media (hover: hover) and (pointer: fine) {
-    #rapunzel-flower:hover:enabled {
+    #rapunzel-flower:hover:enabled:where(:not([data-rapunzel-hold])) {
       --petal-travel: flower-light-travel;
       --petal-arrival: flower-tip-flash;
     }
@@ -305,6 +301,10 @@ body:has(#background[data-special="rapunzel"]) #profile-block {
   }
   .flower-vein-front { animation-name: var(--petal-travel, none); }
   .flower-tip { animation-name: var(--petal-arrival, none); }
+  #rapunzel-flower:enabled:not([data-rapunzel-hold]):is(:focus-visible, :hover) .flower-light {
+    animation: settle-petals 900ms ease 2.3s forwards;
+  }
+  @keyframes settle-petals { to { opacity: .73; } }
   @keyframes flower-light-travel {
     0% { stroke-dashoffset: 17; opacity: 0; }
     12% { opacity: 1; }
@@ -323,8 +323,8 @@ body:has(#background[data-special="rapunzel"]) #profile-block {
   transition: stroke-dashoffset 650ms cubic-bezier(.4,0,.4,1), opacity 550ms ease;
   transition-delay: calc((5 - var(--vein-order)) * 25ms);
 }
-#rapunzel-flower:focus-visible:enabled .flower-petals { transform: scale(1.45); }
-#rapunzel-flower:focus-visible:enabled .flower-vein {
+#rapunzel-flower:focus-visible:enabled:where(:not([data-rapunzel-hold])) .flower-petals { transform: scale(1.45); }
+#rapunzel-flower:focus-visible:enabled:where(:not([data-rapunzel-hold])) .flower-vein {
   opacity: 1;
   stroke-dashoffset: 0;
   transition-duration: 1250ms, 260ms;
@@ -337,6 +337,8 @@ body:has(#background[data-special="rapunzel"]) #profile-block {
   height: min(59vh, 43vw, 660px);
   pointer-events: none;
   user-select: none;
+  transform-origin: left bottom;
+  transform: var(--edge-turn, translate(0,0)) scale(var(--edge-scale, 1));
   transition: none;
 }
 .rapunzel-hair--lower { bottom: 0; left: 0; }
@@ -345,11 +347,21 @@ body:has(#background[data-special="rapunzel"]) #profile-block {
   right: 0;
   width: min(43vw, 69vh, 720px);
   height: min(67vh, 48vw, 690px);
-  transform: rotate(180deg);
+  --edge-turn: translate(100%, -100%) rotate(180deg);
+}
+/* Keep the expanded hair at its original size during the film, with a softer opacity. */
+.rapunzel-hair[data-framed] {
+  --edge-scale: 1;
+  opacity: .55;
+  transition: opacity 540ms ease;
+}
+body[data-rapunzel="returning"] .rapunzel-hair[data-framed] {
+  opacity: 0;
+  transition: opacity 460ms ease-in;
 }
 @media (hover: hover) and (pointer: fine) {
-  #rapunzel-flower:hover:enabled .flower-petals { transform: scale(1.45); }
-  #rapunzel-flower:hover:enabled .flower-vein {
+  #rapunzel-flower:hover:enabled:where(:not([data-rapunzel-hold])) .flower-petals { transform: scale(1.45); }
+  #rapunzel-flower:hover:enabled:where(:not([data-rapunzel-hold])) .flower-vein {
     opacity: 1;
     stroke-dashoffset: 0;
     transition-duration: 1250ms, 260ms;
@@ -357,11 +369,12 @@ body:has(#background[data-special="rapunzel"]) #profile-block {
   }
 }
 #rapunzel-flower:disabled { opacity: 1; cursor: default; }
-body:has(video[data-special="rapunzel"]) .flower-vein {
+body:is([data-rapunzel="loading"], [data-rapunzel="entering"]) .flower-vein {
   stroke-dashoffset: 0;
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
+  .rapunzel-hair[data-framed],
   #rapunzel-flower .flower-petals,
   #rapunzel-flower .flower-vein { transition: none !important; }
   #rapunzel-flower .flower-petals { transform: none !important; }
@@ -1238,7 +1251,6 @@ body.home-theme #profile-block::before {
   will-change: auto;
   transition: opacity 680ms ease;
 }
-body.home-theme:has(#background[data-special]) #profile-block::before { opacity: 0; }
 .profile-credit:not(.in-transit) .rainbow-text {
   filter: drop-shadow(0 0 4px var(--signature-light, transparent));
   transition: filter 900ms ease;

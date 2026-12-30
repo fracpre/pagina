@@ -2,10 +2,10 @@ let hasUserInteracted = false;
 
 // A slow blink, then a little wave. Rest between gestures.
 (() => {
-  const cat = 'ฅ^•ω•^ฅ';
+  const cat = '=^.^=';
   const frames = [
-    [cat, 2700], ['ฅ^-ω-^ฅ', 320], [cat, 1800],
-    ['ฅ^•ω•^ノ', 540], ['ฅ^>ω<^ノ', 600], ['ฅ^•ω•^ノ', 460]
+    [cat, 1650], ['=^-^=', 150], [cat, 2450], ['=^-^=', 160],
+    [cat, 440], ['=^-^=', 140], [cat, 1000]
   ];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let timer;
@@ -664,6 +664,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let standbyVideo = document.getElementById('background-next');
   const normalVideos = [backgroundVideo, standbyVideo];
   const specialVideo = document.getElementById('rapunzel-background');
+  const rapunzelScene = window.rapunzelScene;
   const hackerOverlay = document.getElementById('hacker-overlay');
   const snowOverlay = document.getElementById('snow-overlay');
   const glitchOverlay = document.querySelector('.glitch-overlay');
@@ -771,8 +772,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateSceneTint() {
-    const video = specialVideo.dataset.foreground === '1' ? specialVideo : backgroundVideo;
-    if (switchingBackground && video === backgroundVideo) return;
+    if (specialRun || switchingBackground) return;
+    const video = backgroundVideo;
     if (!sampleContext || document.hidden || video.paused || video.readyState < 2) return;
     if (sampledVideo !== video) { sampledVideo = video; sceneHistory.length = 0; }
     const now = performance.now();
@@ -796,7 +797,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (video === backgroundVideo) updateSceneTint();
     });
   }
-  specialVideo.addEventListener('timeupdate', updateSceneTint);
 
 
   
@@ -1206,7 +1206,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
   const flower = document.getElementById('rapunzel-flower');
-  const rapunzelClips = ['assets/rapunzel.mp4'];
+  const rapunzelClip = 'assets/rapunzel.mp4';
   const backgroundFiles = window.profileBackgroundFiles || {};
   const backgroundIndices = Object.keys(backgroundFiles).map(Number);
   const catalogKey = '__bgVideoCatalog';
@@ -1286,12 +1286,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const hasBackground = backgroundVideo.hasAttribute('data-active');
     bgCycleButton.disabled = locked || backgroundIndices.length === 0 || (hasBackground && backgroundIndices.length === 1);
     flower.disabled = locked || !hasBackground;
-    bgCycleButton.hidden = Boolean(specialRun);
-    mediaControls.hidden = Boolean(specialRun);
+    // Keep the controls on screen until the first frame is ready to replace them.
+    mediaControls.inert = Boolean(specialRun);
+    bgCycleButton.hidden = mediaControls.hidden = specialRun?.phase === 'playing';
     closeCinema.hidden = !cinema;
     const busy = locked || !hasBackground;
     for (const control of [sound, play]) control.disabled = Boolean(busy);
-    const audible = !currentVideo().muted && currentVideo().volume > 0;
+    const audible = specialRun ? !specialRun.muted && specialRun.volume > 0 :
+      !backgroundVideo.muted && backgroundVideo.volume > 0;
     sound.classList.toggle('is-on', audible);
     play.classList.toggle('is-on', pausedByUser);
     sound.setAttribute('aria-label', audible ? 'Silenciar' : 'Activar sonido');
@@ -1357,8 +1359,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function setSpecialMix(run, amount) {
     run.mix = amount;
     specialVideo.style.opacity = String(amount);
-    if (amount >= .5) specialVideo.dataset.foreground = '1';
-    else delete specialVideo.dataset.foreground;
     if (run.canSetVolume) {
       setVideoVolume(backgroundVideo, run.volume * (1 - amount));
       setVideoVolume(specialVideo, run.volume * amount);
@@ -1625,6 +1625,11 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   bgCycleButton.addEventListener('click', advanceBackground);
 
+  function setSpecialPhase(run, phase) {
+    run.phase = phase;
+    document.body.dataset.rapunzel = phase;
+  }
+
   function resetSpecial(run) {
     if (specialRun !== run) return;
     specialRun = null;
@@ -1634,40 +1639,43 @@ document.addEventListener('DOMContentLoaded', () => {
     setVideoVolume(backgroundVideo, run.volume);
     backgroundVideo.muted = run.muted || run.backgroundMutedFallback;
     delete backgroundVideo.dataset.special;
-    beginSceneFade(backgroundVideo, motionPreference.matches ? 0 : blendDuration);
+    const restoreFocus = run.keyboard && document.activeElement === document.body;
+    rapunzelScene?.release(restoreFocus);
+    delete document.body.dataset.rapunzel;
+    profileBlock.inert = cinema;
+    beginSceneFade(backgroundVideo, 0);
     if (replayingBackground && backgroundVideo.volume > replayVolume) fadeVolume(replayVolume, 1200, true);
     updateBackgroundControls();
-    if (run.keyboard && document.activeElement === document.body) flower.focus({ preventScroll: true });
+    if (restoreFocus) flower.focus({ preventScroll: true });
+    syncVisibility();
   }
 
   async function finishSpecial(run) {
     if (!run || run !== specialRun || run.phase === 'returning') return;
     if (run.phase === 'loading') {
       resetSpecial(run);
-      resumeBackground();
       return;
     }
 
-    run.phase = 'returning';
+    setSpecialPhase(run, 'returning');
+    beginSceneFade(backgroundVideo, 0);
     updateBackgroundControls();
     run.cancelBlend?.();
-    // Resume the same element at its existing time while Rapunzel is still on top.
-    if (!run.canSetVolume && !run.muted) backgroundVideo.muted = true;
-    const wasMuted = backgroundVideo.muted;
+    // The original video still has its last frame, even when playback was paused.
+    // Start the return immediately, without a second network wait on the black tail.
+    if (!run.canSetVolume) specialVideo.muted = true;
+    backgroundVideo.muted = run.muted;
+    if (!pausedByUser && !document.hidden) playVideo(backgroundVideo).catch(() => {});
+    if (!document.hidden && !cinema) profilePicture.play().catch(() => {});
     try {
-      if (!pausedByUser && !document.hidden) await playReady(backgroundVideo);
-    } catch { /* Let the normal background retry if resuming failed. */ }
-    run.backgroundMutedFallback = !wasMuted && backgroundVideo.muted;
-    if (!run.canSetVolume && !run.muted) {
-      specialVideo.muted = true;
-      backgroundVideo.muted = false;
+      await blendVideos(run, 0, amount => setSpecialMix(run, amount));
+    } finally {
+      run.backgroundMutedFallback = !run.muted && backgroundVideo.muted;
+      resetSpecial(run);
     }
-    await blendVideos(run, 0, amount => setSpecialMix(run, amount));
-    resetSpecial(run);
-    resumeBackground();
   }
 
-  function waitForRapunzelEnd(run, lastClip) {
+  function waitForRapunzelEnd(run) {
     return new Promise(resolve => {
       // Release the UI if a connection stalls without firing a media error.
       let lastTime = specialVideo.currentTime;
@@ -1681,54 +1689,50 @@ document.addEventListener('DOMContentLoaded', () => {
         run.complete = null;
         specialVideo.removeEventListener('ended', complete);
         specialVideo.removeEventListener('error', complete);
-        specialVideo.removeEventListener('timeupdate', checkReturn);
         resolve();
-      }
-      function checkReturn() {
-        const remaining = (specialVideo.duration - specialVideo.currentTime) / specialVideo.playbackRate;
-        if (remaining < .78) complete();
       }
       if (specialVideo.ended || specialVideo.error) return complete();
       specialVideo.addEventListener('ended', complete);
       specialVideo.addEventListener('error', complete);
-      // Only the final clip fades back to the original background.
-      if (lastClip) specialVideo.addEventListener('timeupdate', checkReturn);
     });
   }
 
-  flower.addEventListener('click', async () => {
-    if (specialRun || switchingBackground || !backgroundVideo.hasAttribute('data-active')) return;
+  flower.addEventListener('click', async event => {
+    if (specialRun || cinema || switchingBackground || !backgroundVideo.hasAttribute('data-active')) return;
     const run = {
-      phase: 'loading', keyboard: flower.matches(':focus-visible'), mix: 0, volume: backgroundVideo.volume, muted: backgroundVideo.muted,
+      keyboard: flower.matches(':focus-visible'), mix: 0, duration: 620,
+      volume: backgroundVideo.volume, muted: backgroundVideo.muted,
       backgroundMutedFallback: false
     };
+    rapunzelScene?.capture(event);
     specialRun = run;
+    setSpecialPhase(run, 'loading');
+    profileBlock.inert = true;
     updateBackgroundControls();
     stopVolumeFade();
+    clearTimeout(noticeTimer);
+    notice.classList.remove('visible');
     backgroundVideo.dataset.special = 'rapunzel';
     setVideoVolume(specialVideo, 0);
     run.canSetVolume = specialVideo.volume === 0;
     specialVideo.muted = run.muted;
     try {
-      for (const [index, src] of rapunzelClips.entries()) {
-        specialVideo.src = src;
-        try {
-          await playReady(specialVideo);
-        } catch {
-          specialVideo.pause();
-          continue;
-        }
-        if (run.phase === 'loading') {
-          run.phase = 'entering';
-          if (!run.canSetVolume && !specialVideo.muted) backgroundVideo.muted = true;
-          await blendVideos(run, 1, amount => setSpecialMix(run, amount));
-          backgroundVideo.pause();
-          run.phase = 'playing';
-          updateBackgroundControls();
-          if (!document.hidden && specialVideo.paused && !specialVideo.ended) resumeSpecial(run);
-        }
-        await waitForRapunzelEnd(run, index === rapunzelClips.length - 1);
+      specialVideo.src = rapunzelClip;
+      try {
+        await playReady(specialVideo);
+      } catch {
+        return; // finally restores the untouched profile on a failed or slow load.
       }
+      setSpecialPhase(run, 'entering');
+      if (!run.canSetVolume && !specialVideo.muted) backgroundVideo.muted = true;
+      await blendVideos(run, 1, amount => setSpecialMix(run, amount));
+      backgroundVideo.pause();
+      setSpecialPhase(run, 'playing');
+      updateBackgroundControls();
+      const end = waitForRapunzelEnd(run);
+      if (!document.hidden && specialVideo.paused && !specialVideo.ended) resumeSpecial(run);
+      await end;
+      await rapunzelScene?.holdEnding?.();
     } finally {
       await finishSpecial(run);
     }

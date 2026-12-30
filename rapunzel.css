@@ -1,0 +1,153 @@
+/* The movie sits above the normal background veil, below the two flowered edges. */
+#rapunzel-background {
+  z-index: 6;
+  background: #000;
+  filter: none;
+}
+@media (orientation: portrait) {
+  #rapunzel-background { object-fit: contain; }
+}
+
+/* Preserve the current composition during decoding. Only entering starts the fade. */
+body[data-rapunzel] {
+  --rp-show: 1;
+  --rp-ease: cubic-bezier(.36, 0, .23, 1);
+  --rp-flower-delay: 175ms;
+  --rp-name-delay: 65ms;
+  --rp-detail-delay: 0ms;
+  --rp-signature-delay: 0ms;
+}
+body:is([data-rapunzel="entering"], [data-rapunzel="playing"]) { --rp-show: .18; }
+body[data-rapunzel="returning"] {
+  --rp-flower-delay: 0ms;
+  --rp-name-delay: 95ms;
+  --rp-detail-delay: 165ms;
+  --rp-signature-delay: 260ms;
+}
+body[data-rapunzel] #profile-block {
+  pointer-events: none !important;
+  transition: none !important;
+}
+body[data-rapunzel="playing"] #profile-block { opacity: 1 !important; }
+body.home-theme[data-rapunzel] #profile-block::before {
+  opacity: calc(var(--local-shade, .12) * var(--rp-show)) !important;
+  transition: opacity 430ms var(--rp-ease);
+}
+body[data-rapunzel] #profile-block :is(.profile-container, .profile-footer, .badge-container:not(:has(#rapunzel-flower))) {
+  opacity: var(--rp-show) !important;
+  transition: opacity 355ms var(--rp-ease) var(--rp-detail-delay) !important;
+}
+body[data-rapunzel] #profile-block #profile-name {
+  opacity: var(--rp-show) !important;
+  transition: opacity 355ms var(--rp-ease) var(--rp-name-delay), color var(--scene-fade, 700ms) ease !important;
+}
+body[data-rapunzel] .profile-credit {
+  opacity: var(--rp-show) !important;
+  transition: opacity 325ms var(--rp-ease) var(--rp-signature-delay);
+}
+body[data-rapunzel] .controls.is-visible {
+  opacity: var(--rp-show);
+  transition: opacity 260ms var(--rp-ease);
+}
+body[data-rapunzel] .controls button:disabled,
+body[data-rapunzel] .controls #bg-cycle-button:disabled {
+  pointer-events: none;
+  opacity: .63;
+}
+body[data-rapunzel="returning"] .controls.is-visible {
+  animation: rp-controls 270ms var(--rp-ease) 245ms both;
+}
+@keyframes rp-controls { from { opacity: 0; } to { opacity: 1; } }
+
+body[data-rapunzel] #rapunzel-flower {
+  opacity: var(--rp-show) !important;
+  transition: opacity 365ms var(--rp-ease) var(--rp-flower-delay);
+}
+
+
+body:is([data-rapunzel="playing"], [data-rapunzel="returning"]) #rapunzel-flower {
+  --petal-travel: none !important;
+  --petal-arrival: none !important;
+}
+body:is([data-rapunzel="playing"], [data-rapunzel="returning"]) #rapunzel-flower .flower-vein {
+  opacity: 0;
+  stroke-dashoffset: 100;
+  transition: none !important;
+}
+.rp-heart {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+body:is([data-rapunzel="loading"], [data-rapunzel="entering"]) .rp-heart {
+  animation: rp-last-light 555ms ease-out both;
+}
+body[data-rapunzel="returning"] .rp-heart {
+  animation: rp-first-light 605ms ease-out both;
+}
+@keyframes rp-last-light {
+  from { opacity: 0; transform: scale(.35); }
+  32% { opacity: .98; }
+  to { opacity: 0; transform: scale(1.95); }
+}
+@keyframes rp-first-light {
+  from { opacity: 0; transform: scale(1.8); }
+  38% { opacity: .94; }
+  to { opacity: 0; transform: scale(.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-rapunzel] :is(#profile-block, #rapunzel-flower, .profile-credit, .controls.is-visible, .rp-heart),
+  body[data-rapunzel] #profile-block :is(#profile-name, .profile-container, .profile-footer, .badge-container:not(:has(#rapunzel-flower))),
+  body.home-theme[data-rapunzel] #profile-block::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Preserve the remembered, translucent profile and living flower over the film. */
+body:is([data-rapunzel="entering"],[data-rapunzel="playing"]) #rapunzel-flower { opacity: 1 !important; }
+body:is([data-rapunzel="entering"],[data-rapunzel="playing"]) .controls.is-visible { opacity: 0; }
+body[data-rapunzel="playing"] #rapunzel-flower .flower-vein { opacity: 1; stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  body[data-rapunzel="playing"] #rapunzel-flower {
+    --petal-travel: flower-light-travel !important;
+    --petal-arrival: flower-tip-flash !important;
+  }
+}
+/* Keep the flower expanded from click until the video finishes. */
+body:is([data-rapunzel="loading"], [data-rapunzel="entering"], [data-rapunzel="playing"]) #rapunzel-flower .flower-petals {
+  transform: scale(1.45) !important;
+}
+/* The outlined tattoo has its own quiet closing frame over the black tail. */
+body[data-rapunzel-tattoo] #profile-block { opacity: 0 !important; transition: opacity 220ms ease !important; }
+body[data-rapunzel-tattoo] .profile-credit { opacity: 0 !important; }
+.rp-tattoo {
+  position: fixed; top: 50%; left: 50%;
+  width: clamp(90px, 16vmin, 148px); height: auto;
+  transform: translate(-50%, -50%); z-index: 19;
+  display: block; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 240ms ease, visibility 240ms;
+}
+/* Close gold light follows the exact white strokes, not an outer ring. */
+.rp-tattoo { overflow: visible; }
+.rp-tattoo-outline {
+  transform-origin: center; transform-box: view-box;
+  filter: drop-shadow(0 0 1px #ffdb78) drop-shadow(0 0 2px #ffc04a80);
+}
+body[data-rapunzel="playing"][data-rapunzel-tattoo] .rp-tattoo { visibility: visible; opacity: 1; transition: opacity 350ms ease, visibility 350ms; }
+body[data-rapunzel="playing"][data-rapunzel-tattoo] .rp-tattoo-outline {
+  animation: rp-tattoo-ignite 700ms ease-out 90ms both;
+}
+@keyframes rp-tattoo-ignite {
+  0% { filter: drop-shadow(0 0 .4px #ffdb7850) drop-shadow(0 0 1px #ffbf3020); }
+  22% { filter: drop-shadow(0 0 .7px #ffdc79bb) drop-shadow(0 0 1.5px #ffc04a80); }
+  55% { filter: drop-shadow(0 0 1.4px #ffe58f) drop-shadow(0 0 3px #ffbc37e0); }
+  100% { filter: drop-shadow(0 0 1px #ffdb78) drop-shadow(0 0 2px #ffc04a80); }
+}
+body[data-rapunzel="playing"][data-rapunzel-tattoo="leaving"] .rp-tattoo { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .rp-tattoo { transition: none !important; }
+  body[data-rapunzel-tattoo] .rp-tattoo-outline { animation: none !important; }
+}
