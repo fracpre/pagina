@@ -2152,6 +2152,62 @@ document.addEventListener('DOMContentLoaded', () => {
   let loading = false;
 
   const avatarWrap = avatar?.closest('.handle-avatar-wrap');
+  // Discord's public presence payload supplies the actual profile decoration.
+  const avatarDecoration = document.createElement('img');
+  avatarDecoration.className = 'handle-avatar-decoration';
+  avatarDecoration.alt = '';
+  avatarDecoration.hidden = true;
+  avatarDecoration.setAttribute('aria-hidden', 'true');
+  avatarWrap?.append(avatarDecoration);
+  const cardDecoration = document.createElement('img');
+  cardDecoration.className = 'handle-card-decoration';
+  cardDecoration.alt = '';
+  cardDecoration.hidden = true;
+  cardDecoration.setAttribute('aria-hidden', 'true');
+  card.prepend(cardDecoration);
+
+  function updateDecorationImage(image, url) {
+    if (image.dataset.source === url) return;
+    image.dataset.source = url;
+    image.hidden = true;
+    if (!url) { image.removeAttribute('src'); return; }
+    image.onload = () => { if (image.dataset.source === url) image.hidden = false; };
+    image.onerror = () => { if (image.dataset.source === url) image.hidden = true; };
+    image.src = url;
+  }
+  function updateDiscordDecoration(data, user) {
+    const preset = user.avatar_decoration_data?.asset;
+    const candidate = data.discord_decoration || user.avatar_decoration_url ||
+      (preset ? `https://cdn.discordapp.com/avatar-decoration-presets/${preset}.png` : '');
+    let url = '';
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === 'https:' && parsed.hostname === 'cdn.discordapp.com' &&
+          /^\/avatar-decoration-presets\/[a-zA-Z0-9_]+\.(?:png|webp|gif)$/.test(parsed.pathname)) url = parsed.href;
+    } catch (e) {}
+    updateDecorationImage(avatarDecoration, url);
+  }
+  function updateDiscordNameplate(user) {
+    if (!Object.hasOwn(user, 'collectibles')) return;
+    const asset = user.collectibles?.nameplate?.asset;
+    const valid = typeof asset === 'string' && /^nameplates\/(?:[a-zA-Z0-9_-]+\/)+$/.test(asset);
+    // Nameplates have a separate asset, and must never reuse the avatar decoration.
+    updateDecorationImage(cardDecoration, valid
+      ? `https://cdn.discordapp.com/assets/collectibles/${asset}static.png` : '');
+  }
+  let checkingNameplate = false;
+  async function refreshNameplate(id) {
+    if (checkingNameplate || !/^\d{17,20}$/.test(id || '')) return;
+    checkingNameplate = true;
+    try {
+      const response = await fetch(`https://api.lanyard.rest/v1/users/${id}`, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+      if (!response.ok) return;
+      const result = await response.json();
+      const profile = result?.data?.discord_user;
+      if (profile?.id === id) updateDiscordNameplate(profile);
+    } catch (e) { /* Network failure leaves the last real plate, never a fake. */ }
+    finally { checkingNameplate = false; }
+  }
   function showRealAvatar(url) {
     if (!avatar || !url || avatar.dataset.source === url) return;
     avatarWrap?.classList.add('presence-avatar-pending');
@@ -2186,6 +2242,57 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   let previousRows = '';
+  let presenceWidthFrame = 0;
+  const widthCanvas = document.createElement('canvas');
+  const widthContext = widthCanvas.getContext('2d');
+
+  function measuredTextWidth(element, text, includeGamepad = false) {
+    if (!element || !text || !widthContext) return 0;
+    const style = getComputedStyle(element);
+    widthContext.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const content = widthContext.measureText(text).width;
+    const letterSpacing = Number.parseFloat(style.letterSpacing) || 0;
+    const glyphs = Array.from(text).length;
+    let extra = Math.max(0, glyphs - 1) * letterSpacing;
+    if (includeGamepad) {
+      const icon = element.querySelector('.gamepad');
+      if (icon) {
+        const iconStyle = getComputedStyle(icon);
+        extra += icon.getBoundingClientRect().width + (Number.parseFloat(iconStyle.marginRight) || 0);
+      }
+    }
+    return content + extra;
+  }
+
+  function schedulePresenceCardWidth() {
+    if (presenceWidthFrame) return;
+    presenceWidthFrame = requestAnimationFrame(() => {
+      presenceWidthFrame = 0;
+      let widestLine = measuredTextWidth(name, name?.textContent?.trim() || '');
+      for (const line of activity.querySelectorAll(':scope > span')) {
+        const text = line.textContent.trim();
+        widestLine = Math.max(widestLine, measuredTextWidth(line, text, line.classList.contains('presence-game')));
+      }
+
+      const cardStyle = getComputedStyle(card);
+      const px = value => Number.parseFloat(value) || 0;
+      const padding = px(cardStyle.paddingLeft) + px(cardStyle.paddingRight) +
+        px(cardStyle.borderLeftWidth) + px(cardStyle.borderRightWidth);
+      const avatarWidth = avatarWrap.offsetWidth + px(getComputedStyle(avatarWrap.parentElement).columnGap);
+      // Use layout widths so the cover's scale animation cannot shift the target.
+      const coverWidth = cover.offsetWidth ? cover.offsetWidth + px(cardStyle.columnGap) : 0;
+      const width = Math.ceil(padding + avatarWidth + widestLine + coverWidth);
+      if (Math.abs((Number.parseFloat(card.style.getPropertyValue('--presence-card-width')) || 0) - width) > .5) {
+        card.style.setProperty('--presence-card-width', `${width}px`);
+      }
+    });
+  }
+
+  window.addEventListener('resize', schedulePresenceCardWidth, { passive: true });
+  if (document.fonts) {
+    document.fonts.ready.then(schedulePresenceCardWidth).catch(() => {});
+    document.fonts.addEventListener?.('loadingdone', schedulePresenceCardWidth);
+  }
 
   function setImage(image, url, fallback) {
     if (!image || !url || image.dataset.source === url) return;
@@ -2206,6 +2313,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof displayName !== 'string' || !displayName.trim()) return;
     if (name && name.textContent !== displayName) name.textContent = displayName;
     if (avatarUrl) showRealAvatar(avatarUrl);
+    updateDiscordDecoration(data, user);
+    updateDiscordNameplate(user);
+    if (!Object.hasOwn(user, 'collectibles')) refreshNameplate(user.id);
 
     const resolved = resolveStatusFromDesktop(data, data) || 'offline';
     if (status) {
@@ -2247,6 +2357,10 @@ document.addEventListener('DOMContentLoaded', () => {
         rows.push(row);
       }
       activity.replaceChildren(...rows);
+      if (rows.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        activity.getAnimations().forEach(animation => animation.cancel());
+        activity.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 230, easing: 'ease-out' });
+      }
       card.classList.toggle('is-idle', !rows.length);
     }
 
@@ -2262,7 +2376,12 @@ document.addEventListener('DOMContentLoaded', () => {
         cover.removeAttribute('aria-label');
       }
       album.alt = href ? '' : (label ? 'Portada de ' + label : 'Portada en Spotify');
+      const artChanged = album.dataset.source !== artUrl;
       setImage(album, artUrl, fallbackAlbum);
+      if (artChanged && !cover.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        cover.getAnimations().forEach(animation => animation.cancel());
+        cover.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+      }
       album.style.display = '';
     } else {
       clearCover();
@@ -2274,6 +2393,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     cover.hidden = !artUrl;
     setHandleMusicState(Boolean(artUrl));
+    card.classList.toggle('has-game', Boolean(gameName));
+    card.classList.toggle('has-song', Boolean(song));
+    schedulePresenceCardWidth();
 
     _discordHasEverLoaded = true;
     try { hideDiscordLoading(); } catch (e) {}

@@ -1019,19 +1019,6 @@ button:focus-visible {
   outline-offset: 3px !important;
 }
 
-/* A quiet, centered presence when there is no game or music. */
-#profile-block #discord-handle-global.is-idle .handle-inner {
-  justify-content: center !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-}
-#profile-block #discord-handle-global.is-idle .handle-text-content {
-  flex: 0 1 auto !important;
-  justify-content: center !important;
-}
-#profile-block #discord-handle-global.is-idle .handle-name { transform: none !important; }
-#profile-block #discord-handle-global.is-idle .handle-activity { display: none !important; }
-
 @media (max-width: 520px) {
   #profile-block .profile-header {
     gap: 6px !important;
@@ -1344,3 +1331,104 @@ body.cinema #close-cinema { pointer-events: auto; }
 #discord-handle-global.presence-revealed { animation: presence-reveal 220ms ease-out both; }
 @keyframes presence-reveal { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #discord-handle-global.presence-revealed { animation: none; } }
+
+/* Compact Discord card with separate real avatar decoration and nameplate. */
+#profile-block .presence-row #discord-handle-global.inline-presence,
+#profile-block .presence-row #discord-handle-global.inline-presence.no-music {
+  isolation: isolate;
+  overflow: hidden;
+  gap: 11px !important;
+  width: min(100%, clamp(250px, var(--presence-card-width, 250px), 374px)) !important;
+  height: 72px !important;
+  min-height: 72px !important;
+  padding: 8px 13px !important;
+  border: 1px solid rgba(255,255,255,.19) !important;
+  background: linear-gradient(110deg, rgba(32,34,40,.76) 0%, rgba(87,87,98,.51) 55%, rgba(170,170,182,.24) 100%) !important;
+  backdrop-filter: blur(7px) !important;
+  -webkit-backdrop-filter: blur(7px) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09) !important;
+  transition: width 340ms cubic-bezier(.2,.8,.2,1), height 340ms cubic-bezier(.2,.8,.2,1), min-height 340ms cubic-bezier(.2,.8,.2,1) !important;
+}
+#profile-block .presence-row #discord-handle-global.inline-presence.has-game {
+  height: 82px !important;
+  min-height: 82px !important;
+}
+#profile-block .presence-row #discord-handle-global.inline-presence.has-song {
+  height: 92px !important;
+  min-height: 92px !important;
+}
+#profile-block .presence-row #discord-handle-global.inline-presence.has-game.has-song {
+  height: 105px !important;
+  min-height: 105px !important;
+}
+
+#profile-block #discord-handle-global .handle-avatar-wrap,
+#profile-block #discord-handle-global .handle-avatar { width: 44px !important; height: 44px !important; }
+#profile-block #discord-handle-global .handle-avatar-wrap { flex: 0 0 44px !important; }
+#profile-block #discord-handle-global .handle-card-decoration {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  opacity: .84;
+  pointer-events: none;
+  z-index: -1;
+  transition: opacity 340ms ease;
+}
+#profile-block #discord-handle-global .handle-card-decoration[hidden],
+#profile-block #discord-handle-global .handle-avatar-decoration[hidden] { display: none !important; }
+#profile-block #discord-handle-global .handle-avatar-decoration {
+  width: 58px;
+  height: 58px;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+#profile-block #discord-handle-global .handle-status { z-index: 2; }
+#profile-block #discord-handle-global.has-song .handle-card-decoration { opacity: .42; }
+#profile-block #discord-handle-global .track-cover:not([hidden]) {
+  flex: 0 0 48px;
+  width: 48px;
+  animation: discord-cover-in 300ms ease both;
+}
+
+#profile-block #discord-handle-global .handle-inner {
+  min-height: 0 !important;
+  justify-content: flex-start !important;
+  gap: 11px !important;
+}
+#profile-block #discord-handle-global .handle-text-content {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+#profile-block #discord-handle-global .handle-activity {
+  display: flex !important;
+  flex-direction: column;
+  height: 18px;
+  margin-top: 2px;
+  opacity: 1;
+  overflow: hidden;
+  transition: height 340ms cubic-bezier(.2,.8,.2,1), opacity 220ms ease, margin 340ms cubic-bezier(.2,.8,.2,1);
+}
+#profile-block #discord-handle-global.is-idle .handle-activity {
+  height: 0;
+  margin-top: 0;
+  opacity: 0;
+}
+#profile-block #discord-handle-global .handle-activity > span { flex: none; }
+#profile-block #discord-handle-global.has-song .handle-activity:has(.presence-artist) { height: 33px; }
+#profile-block #discord-handle-global.has-song.has-game .handle-activity { height: 37px; }
+#profile-block #discord-handle-global.has-song.has-game .handle-activity:has(.presence-artist) { height: 52px; }
+#profile-block #discord-handle-global .presence-song ~ .presence-game { margin-top: 0; }
+@keyframes discord-cover-in { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #profile-block .presence-row #discord-handle-global.inline-presence,
+  #profile-block .presence-row #discord-handle-global.inline-presence.no-music,
+  #profile-block .presence-row #discord-handle-global.inline-presence.has-game.has-song,
+  #profile-block #discord-handle-global .handle-card-decoration,
+  #profile-block #discord-handle-global .handle-activity { transition: none !important; }
+  #profile-block #discord-handle-global .track-cover:not([hidden]) { animation: none; }
+}
